@@ -1,0 +1,160 @@
+import React, { useEffect, useState } from "react";
+import { apiClient } from "../api/client";
+import StatCard from "../components/StatCard";
+import StatusBadge from "../components/StatusBadge";
+import { EmptyState, ErrorState, LoadingState } from "../components/StateBanner";
+
+export default function OverviewPage({ onNavigate, onSelectBatch, onSelectRun }) {
+  const [statusData, setStatusData] = useState(null);
+  const [batches, setBatches] = useState([]);
+  const [runs, setRuns] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const load = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [sys, bRes, rRes] = await Promise.all([
+        apiClient.getSystemStatus(),
+        apiClient.listBatches(5, 0),
+        apiClient.listEvalRuns(null, 5, 0),
+      ]);
+      setStatusData(sys);
+      setBatches(bRes.items || []);
+      setRuns(rRes.items || []);
+    } catch (err) {
+      setError(err.message || "Failed to load overview metrics");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  if (loading) return <LoadingState message="Loading benchmark overview..." />;
+  if (error) return <ErrorState message={error} onRetry={load} />;
+
+  const counts = statusData?.counts || {};
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-xl font-semibold text-gray-100">Benchmark Overview</h2>
+        <p className="text-sm text-gray-400 mt-1">
+          Real-time synthesis, OpenCV validation, and multimodal evaluation telemetry.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <StatCard label="Generated Batches" value={counts.batches ?? "—"} accent="amber" />
+        <StatCard label="Validated Tasks" value={counts.valid_tasks ?? "—"} accent="emerald" />
+        <StatCard label="Rejected Tasks" value={counts.rejected_tasks ?? "—"} accent="red" />
+        <StatCard label="Evaluation Runs" value={counts.eval_runs ?? "—"} />
+        <StatCard label="Total Predictions" value={counts.predictions ?? "—"} />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <section className="bg-charcoal-800 border border-charcoal-700 rounded-xl p-4">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-semibold text-gray-200">Recent Batches</h3>
+            <button
+              type="button"
+              onClick={() => onNavigate("dataset")}
+              className="text-xs text-amber-400 hover:text-amber-300"
+            >
+              Open Explorer →
+            </button>
+          </div>
+          {batches.length === 0 ? (
+            <EmptyState
+              title="No batches generated yet"
+              description="Generate a synthetic industrial panel batch in Dataset Explorer."
+              action={
+                <button
+                  type="button"
+                  onClick={() => onNavigate("dataset")}
+                  className="px-3 py-1.5 rounded-lg bg-amber-500 text-charcoal-950 text-xs font-semibold"
+                >
+                  Generate First Batch
+                </button>
+              }
+            />
+          ) : (
+            <div className="space-y-2">
+              {batches.map((b) => (
+                <div
+                  key={b.id}
+                  onClick={() => {
+                    onSelectBatch(b.id);
+                    onNavigate("dataset");
+                  }}
+                  className="flex items-center justify-between p-3 rounded-lg bg-charcoal-900/70 hover:bg-charcoal-700/50 border border-charcoal-700 cursor-pointer transition-colors"
+                >
+                  <div>
+                    <p className="text-sm font-medium text-gray-100">{b.name}</p>
+                    <p className="text-xs font-mono text-gray-400">
+                      {b.id} • seed {b.seed}
+                    </p>
+                  </div>
+                  <div className="text-right font-mono text-xs">
+                    <span className="text-emerald-400">{b.total_valid}</span>
+                    <span className="text-gray-500"> / {b.total_requested} valid</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="bg-charcoal-800 border border-charcoal-700 rounded-xl p-4">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-semibold text-gray-200">Recent Evaluation Runs</h3>
+            <button
+              type="button"
+              onClick={() => onNavigate("evaluations")}
+              className="text-xs text-amber-400 hover:text-amber-300"
+            >
+              Launch Run →
+            </button>
+          </div>
+          {runs.length === 0 ? (
+            <EmptyState
+              title="No evaluation runs recorded"
+              description="Run a mock or live VLM evaluation against a validated batch."
+            />
+          ) : (
+            <div className="space-y-2">
+              {runs.map((r) => (
+                <div
+                  key={r.id}
+                  onClick={() => {
+                    onSelectRun(r.id);
+                    onNavigate("metrics");
+                  }}
+                  className="flex items-center justify-between p-3 rounded-lg bg-charcoal-900/70 hover:bg-charcoal-700/50 border border-charcoal-700 cursor-pointer transition-colors"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-medium text-gray-100">{r.model_name}</p>
+                      <StatusBadge
+                        value={r.adapter_type === "mock" ? "mock" : "real"}
+                        label={r.adapter_type === "mock" ? "Mock" : r.adapter_type}
+                      />
+                    </div>
+                    <p className="text-xs font-mono text-gray-400 mt-0.5">
+                      {r.id} • {r.completed_tasks}/{r.total_valid_tasks} tasks
+                    </p>
+                  </div>
+                  <StatusBadge value={r.status} />
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
