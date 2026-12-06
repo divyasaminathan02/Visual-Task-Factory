@@ -737,31 +737,30 @@ $env:PYTHONPATH="."
 ```
 
 ---
-
 ## 16. Demo Video
 
 ### IndustrialVisionBench — Complete Workflow Demonstration
 
-A silent 3-minute-20-second walkthrough of the implemented platform.
+A 3-minute 20-second silent walkthrough of IndustrialVisionBench, demonstrating the implemented Visual Task Factory workflow.
 
-The demonstration covers:
+**The demonstration covers:**
 
-1. Benchmark overview.
-2. Synthetic dataset generation.
-3. Task-level inspection.
-4. Independent visual validation.
-5. Model evaluation.
-6. Metrics and run analysis.
-7. Failure analysis.
-8. Model comparison.
-9. Harbor task factory and API.
+1. Benchmark overview and project introduction.
+2. Synthetic industrial dataset generation.
+3. Task-level inspection and visual reasoning categories.
+4. Independent OpenCV validation.
+5. Vision-Language Model evaluation.
+6. Evaluation metrics and performance analysis.
+7. Failure analysis and model comparison.
+8. Harbor 0.25.0 task factory and API.
+9. Docker-based task execution and verification.
 10. Final project and team overview.
 
-**Watch the project demonstration:**
+**Watch the Demo:**
 
-[OPEN INDUSTRIALVISIONBENCH DEMO VIDEO — INSERT GOOGLE DRIVE LINK HERE]
+[▶ Watch IndustrialVisionBench — BytesBlaze | Innodata Frontier AI Hackathon 2026](https://drive.google.com/file/d/1L-Lx3h3BEx6TK8006jMmgRfI52af-IeQ/view?usp=sharing)
 
-The video is hosted separately from the GitHub repository.
+*The video is hosted on Google Drive. Access is set to Anyone with the link — Viewer.*
 
 ---
 
