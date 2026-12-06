@@ -38,12 +38,36 @@ def test_harbor_packages_exist_isolated_and_verified() -> None:
 
 
 def test_harbor_reproducible_generation(tmp_path: Path) -> None:
-    if not Path("data/vtf.db").exists():
-        return
-    gen = HarborTaskPackageGenerator()
-    m1 = gen.generate_packages(tmp_path / "run1", batch_id="batch_vtf_100", per_category=1)
-    m2 = gen.generate_packages(tmp_path / "run2", batch_id="batch_vtf_100", per_category=1)
-    assert m1["total_packages"] == m2["total_packages"] == 8
+    from src.core.schemas import DifficultyLevel, PanelConfig
+    from src.factory.panel_generator import IndustrialPanelGenerator
+    from src.factory.question_engine import QuestionGenerator
+    from src.storage.artifacts import ArtifactStore
+    from src.storage.database import DatabaseManager
+    from src.validation.cv_verifier import VisualValidator
+
+    db = DatabaseManager(tmp_path / "test.db")
+    store = ArtifactStore(tmp_path / "batches")
+    db.insert_batch("test_batch", "test_batch", "industrial", 101, {}, 2, 2)
+
+    pgen = IndustrialPanelGenerator()
+    qgen = QuestionGenerator()
+    val = VisualValidator()
+
+    for idx in range(2):
+        sid = f"rep_s{idx}"
+        img, scene = pgen.generate(PanelConfig(seed=500 + idx, difficulty=DifficultyLevel.EASY), sid)
+        ip, mp = store.save_panel("test_batch", scene, img)
+        rep = val.verify(ip, scene)
+        assert rep.passed
+        tasks = qgen.generate_questions(scene)
+        store.save_questions("test_batch", sid, tasks)
+        for t in tasks:
+            db.insert_question_task(t, str(ip), str(mp), batch_id="test_batch", is_valid=True)
+
+    gen = HarborTaskPackageGenerator(db=db, store=store)
+    m1 = gen.generate_packages(tmp_path / "run1", batch_id="test_batch", per_category=1)
+    m2 = gen.generate_packages(tmp_path / "run2", batch_id="test_batch", per_category=1)
+    assert m1["total_packages"] == m2["total_packages"] >= 5
     ids1 = [t["harbor_task_id"] for t in m1["tasks"]]
     ids2 = [t["harbor_task_id"] for t in m2["tasks"]]
     assert ids1 == ids2
