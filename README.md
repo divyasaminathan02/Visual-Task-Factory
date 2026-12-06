@@ -1,243 +1,911 @@
 # IndustrialVisionBench
+### A Reproducible Visual Task Factory for Industrial AI
 
-**Deterministic Synthetic Visual Benchmark Generation, Independent OpenCV + OCR Verification & Multimodal AI Evaluation Platform**
+<p align="center">
 
-[![Innodata Hackathon](https://img.shields.io/badge/Innodata_Hackathon_2026-Track_2:_Visual_Task_Factory-f59e0b)](docs/HACKATHON_SUBMISSION.md)
-[![CI](https://github.com/divyasaminathan02/Visual-Task-Factory/actions/workflows/ci.yml/badge.svg)](https://github.com/divyasaminathan02/Visual-Task-Factory/actions/workflows/ci.yml)
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776ab)](requirements.txt)
-[![Node 22+](https://img.shields.io/badge/Node.js-22%2B-339933)](frontend/package.json)
-[![License: MIT](https://img.shields.io/badge/License-MIT-emerald)](LICENSE)
+**Generate. Verify. Evaluate. Benchmark.**
 
----
+An end-to-end platform for deterministic industrial visual-task generation, independent computer-vision validation, Harbor-compatible task packaging, and multimodal AI evaluation.
 
-## 1. Project Overview & Track 2 Positioning
+</p>
 
-**IndustrialVisionBench** is an end-to-end **Visual Task Factory** built for **Innodata Frontier AI Hackathon 2026 (Track 2 — Visual Task Factory)**. Instead of relying on static, internet-scraped datasets, it programmatically synthesizes **Industrial Instrument & Telemetry Panels**, derives mathematically grounded visual reasoning tasks across eight categories, independently verifies rendered pixels with OpenCV and unit-label OCR before admission, evaluates Vision-Language Models (VLMs) with strict ground-truth isolation, and exports reproducible benchmark bundles.
+<p align="center">
 
----
+![Innodata Hackathon](https://img.shields.io/badge/Innodata_Frontier_AI_Hackathon-2026-f59e0b?style=for-the-badge)
+![Track 2](https://img.shields.io/badge/Track-02%20Visual%20Task%20Factory-2563eb?style=for-the-badge)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776ab?style=for-the-badge&logo=python&logoColor=white)
+![Harbor](https://img.shields.io/badge/Harbor-0.25.0-0f766e?style=for-the-badge)
+![Docker](https://img.shields.io/badge/Docker-29.8.2-2496ed?style=for-the-badge&logo=docker&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-16a34a?style=for-the-badge)
 
-## 2. Problem Statement & Why Reproducible Task Factories Matter
+</p>
 
-1. **Benchmark Contamination:** Static public VLM benchmarks are frequently memorized during pretraining, inflating apparent reasoning scores.
-2. **Ambiguous Ground Truth:** Crowdsourced annotations often contain label noise, boundary-straddling cases, or unanswerable prompts.
-3. **Hidden Failure Modes in Industrial AI:** In manufacturing, energy, and aviation control rooms, misreading a reversed gauge scale, confusing a secondary reference needle for the primary needle, or misinterpreting minor-tick subdivisions can cause operational failures.
+<p align="center">
 
-IndustrialVisionBench solves these gaps with **seeded, pixel-verified, adversarial-aware** task synthesis on demand.
+**Team BytesBlaze**  
+Innodata Frontier AI Hackathon 2026 · Track 2 — Visual Task Factory
 
----
-
-## 3. Solution Overview & Competitive Advantages
-
-- **Deterministic Synthetic Panel Engine:** Bit-for-bit reproducible PNG + `PanelSceneGraph` JSON generation (`PCG64` seeded RNG) across 4 difficulty tiers (`easy`, `medium`, `hard`, `adversarial`).
-- **Independent OpenCV + OCR Gate:** Verifies primary/distractor needle angles, safety-zone arc HSV colors, major-tick counts, LED HSV states, LCD contrast/phosphor ratio, warning readability, perspective quad integrity, and gauge unit-label OCR (`PASS` / `FAIL` / `NEEDS_REVIEW`) before admitting tasks.
-- **Controlled Minimal Pairs:** Paired panels isolating a single gauge's numeric reading or safety-zone shift while holding layout, lighting, and distortions constant.
-- **Strict Ground-Truth Isolation:** `BaseVLMClient.predict(image_path, prompt)` receives only the PNG and question string; public API/UI endpoints strip `ground_truth`, `tolerance`, and `evidence`.
-- **Visual Perturbation & Validator Reliability Suite:** Quantitative precision/recall/F1/FAR/FRR auditing of the validator itself across 6 defect families and 3 severities.
-- **Harbor v0.25.0 Visual Task Factory (`src/harbor_factory/`):** Converts CV-validated tasks into standardized Harbor `schema_version = "1.4"` packages (`artifacts = ["/app/answer.txt"]`, `environment_mode = "separate"`) linked to **`pallets/click`** (`08b803cf32ceb2ae6a772c62d5da42757a897d44`). Verified with `harbor lint` (`[]`), Docker `29.8.2` **`--agent oracle` (`8/8` `Reward = 1.0`, `0` exceptions)**, and **`--agent nop` (`8/8` `Reward = 0.0`, `0` exceptions)**.
-- **Full-Stack Platform:** FastAPI backend + React/Tailwind/Plotly dashboard + one-click reproducible export bundles.
+</p>
 
 ---
 
-## 4. Eight Visual Task Categories
+## 1. Project at a Glance
 
-| # | Category | Description |
-| :-: | :--- | :--- |
-| 1 | `numeric_gauge_reading` | Read the primary red needle on an analog dial or numeric value on a digital LCD display. |
-| 2 | `tick_mark_interpretation` | Determine the value of one minor-tick interval or count subdivisions between major ticks. |
-| 3 | `unit_identification` | Identify the primary measurement unit (`PSI`, `bar`, `kPa`, `°C`, `°F`) of a named gauge. |
-| 4 | `warning_indicator_detection` | Detect active/inactive annunciator warning tiles (`OVERPRESSURE`, `HIGH TEMP`, `LOW FLOW`, `VALVE FAULT`). |
-| 5 | `spatial_relationship` | Resolve spatial ordering and adjacency (e.g., LED immediately right of a named LED, ordinal gauge position). |
-| 6 | `multiple_gauge_comparison` | Compare same-unit gauges (with tie-breaking gap guard) or count gauges in the `danger` zone. |
-| 7 | `threshold_safety_zone` | Classify a gauge reading into `safe` (green), `caution` (amber), or `danger` (red). |
-| 8 | `adversarial_trap_interpretation` | Read gauges combining reversed scales and/or blue distractor reference needles. |
+IndustrialVisionBench is a reproducible Visual Task Factory designed to generate, validate, package, and evaluate industrial instrument-panel reasoning tasks.
+
+Rather than depending exclusively on static, manually annotated image datasets, the platform programmatically creates synthetic industrial instrument and telemetry panels. It derives structured visual questions from known scene parameters, independently verifies rendered images using OpenCV and unit-label OCR, and evaluates Vision-Language Models (VLMs) without exposing reference answers to the models.
+
+The validated tasks can then be transformed into standardized **Harbor 0.25.0 task packages**, built and executed in Docker, with positive and negative verifier checks.
+
+The result is an end-to-end benchmark workflow that makes visual AI evaluation more controlled, reproducible, inspectable, and measurable.
+
+### Core capabilities
+
+- Deterministic synthetic industrial-panel generation.
+- Eight categories of visual reasoning tasks.
+- Four difficulty levels, including adversarial scenarios.
+- Independent OpenCV and unit-label OCR validation.
+- Ground-truth isolation during model evaluation.
+- Visual perturbation and validator reliability testing.
+- Harbor-compatible task generation and Docker execution.
+- Full-stack dashboard for dataset inspection and model analytics.
+
+### Verified implementation snapshot
+
+| Component | Verified result |
+|---|---:|
+| Synthetic image dataset | 100 images |
+| OpenCV image validation | 100/100 passed |
+| Generated benchmark questions | 641 |
+| Visual reasoning categories | 8 |
+| Difficulty levels | 4 |
+| Harbor task packages | 8 |
+| Harbor lint findings | 0 |
+| Docker task builds | 8/8 passed |
+| Oracle verification | 8/8 Reward 1.0 |
+| No-Operation verification | 8/8 Reward 0.0 |
+| Backend tests | 68 passed |
+| Frontend tests | 3 passed |
+| Gemini evaluation | 24/40 correct (60%) |
 
 ---
 
-## 5. Synthetic Dataset Generation, Ground Truth & OpenCV Validation
+## 2. The Problem We Address
 
-- **Verified 100-Image Standard Suite (`batch_vtf_100`):**
-  - **100 distinct images** generated deterministically (seeds `2000–2089` + 5 minimal pairs `3000–3004`), **`100 / 100` passed OpenCV validation**.
-  - **641 validated questions** across all 4 difficulties (`easy`: `171`, `medium`: `182`, `hard`: `144`, `adversarial`: `144`) and all 8 categories.
-- **Adversarial & Trap Variants:** `reversed_scale`, `distractor_needle`, `dual_unit_scale` (concentric inner converted ring), `closely_spaced_ticks`, `similar_gauges`, and `perspective_glare` (radial glare, Gaussian noise, contrast shift, perspective homography).
-- **Independent Ground Truth & Ambiguity Guards (`src/factory/question_engine.py`):** `angle_to_value(...)` independently recomputes values from needle angle and scale geometry; boundary guard rejects `threshold_safety_zone` tasks within `1.5%` of zone borders; gap guard rejects near-tie comparisons (`< 2 * tolerance`); unique-label guard prevents ambiguous references.
-- **OpenCV Pixel Gates (`src/validation/cv_verifier.py`):** Needle angle error (`<= 5.0°` primary, `<= 6.5°` distractor), safety-zone arc HSV verification (`0.785r`), major-tick radial peaks (`0.73r`), dial occlusion ratio (`>= 0.45`), label-plate presence, LED median HSV, LCD contrast/foreground ratio, warning HSV readability, Michelson contrast (`>= 0.35`), Laplacian sharpness (`>= 25.0`), and perspective quad integrity (`>= 0.70` area ratio).
+Visual AI systems are increasingly used to interpret complex visual information. However, evaluating their reliability requires more than simply providing images and checking whether a model produces an answer.
+
+Three important challenges motivate this project.
+
+### 2.1 Benchmark contamination
+
+Static public benchmarks may overlap with information encountered during model pretraining. This can make evaluation results less representative of genuine visual reasoning ability.
+
+### 2.2 Ambiguous ground truth
+
+Manually annotated datasets can contain inconsistent labels, unclear visual references, boundary-straddling measurements, and questions that do not have a sufficiently unambiguous answer.
+
+### 2.3 Hidden industrial reasoning failures
+
+Industrial instrument panels contain subtle visual details. A model may:
+
+- Misread a reversed gauge scale.
+- Follow a distractor reference needle instead of the primary needle.
+- Misinterpret minor tick subdivisions.
+- Confuse measurement units.
+- Miss an active warning indicator.
+- Incorrectly classify a measurement against a safety threshold.
+
+Such mistakes can be important in manufacturing, energy, and other industrial monitoring environments.
+
+### Our approach
+
+IndustrialVisionBench addresses these challenges through seeded synthetic generation, independently validated visual ground truth, controlled adversarial scenarios, and reproducible task execution.
 
 ---
 
-## 6. Industrial Visual Perturbation & Validator Reliability Framework
+## 3. How IndustrialVisionBench Works
 
-Unlike conventional **source-code mutation testing** (which injects syntactic operators into program code to evaluate unit-test coverage), our **Industrial Visual Perturbation & Validator Reliability Framework** (`src/validation/mutation_testing.py`) injects controlled, seeded visual and metadata defects into paired `(image, PanelSceneGraph)` artifacts across **6 defect families** and **3 severities** (`mild`, `moderate`, `severe`) to measure whether `VisualValidator` rejects corrupted samples without falsely rejecting clean ones:
+The platform follows a six-stage workflow.
 
 ```mermaid
-flowchart LR
-    A["Original Generated Panel<br/>(Clean Image + Scene Graph)"] --> B["Controlled Visual/Metadata Perturbation<br/>(6 Families x 3 Severities, Seeded)"]
-    B --> C["Expected Outcome<br/>(Clean=PASS, Perturbed=FAIL)"]
-    C --> D["Independent CV + OCR Verifier<br/>(VisualValidator)"]
-    D --> E["PASS / FAIL / NEEDS_REVIEW"]
-    E --> F["Reliability Metrics<br/>(Precision, Recall, F1, FAR, FRR)"]
-    F --> G["Exportable JSON / API Report"]
+flowchart TD
+    A["Configure Scene Parameters"] --> B["Generate Industrial Panels"]
+    B --> C["Generate Questions and Ground Truth"]
+    C --> D["Independent OpenCV + OCR Validation"]
+    D --> E{"Validation Passed?"}
+    E -->|No| F["Reject or Review Task"]
+    E -->|Yes| G["Create Harbor Task Package"]
+    G --> H["Build and Execute in Docker"]
+    H --> I["Run Oracle and Negative Verification"]
+    I --> J["Evaluate Vision-Language Models"]
+    J --> K["Analyze Metrics and Failure Patterns"]
+    K --> L["Export Reproducible Benchmark Artifacts"]
 ```
 
-| Perturbation Family | Perturbation Types | Verified Detection (Multi-Severity) |
-| :--- | :--- | ---: |
-| `instrument_geometry` | `needle_displacement`, `scale_reversal`, `metadata_gt_mismatch` | **9 / 9** (100.0%) |
-| `semantic_labels` | `unit_label_substitution`, `missing_label` | **6 / 6** (100.0%) |
-| `indicator_state` | `warning_indicator_color_change` | **3 / 3** (100.0%) |
-| `visual_quality` | `low_contrast`, `occlusion` | **6 / 6** (100.0%) |
-| `perspective_layout` | `perspective_distortion` | **2 / 3** (66.7%) |
-| `adversarial_ambiguity` | `distractor_needle` | **3 / 3** (100.0%) |
+| Stage | What happens | Output |
+|---|---|---|
+| Configure | Define scene parameters, seeds, categories and difficulty | Reproducible configuration |
+| Generate | Render synthetic industrial instrument panels | PNG images and scene graphs |
+| Build tasks | Derive questions and mathematically grounded reference answers | Structured visual tasks |
+| Verify | Run independent OpenCV and OCR checks | Validation evidence |
+| Package and execute | Convert validated tasks into Harbor packages and execute in Docker | Standardized task artifacts and verifier results |
+| Evaluate | Run VLMs and analyze their predictions | Accuracy, numeric error, latency and failure metrics |
 
-- **Severe Suite (4 clean + 10 severe perturbations):** **`10 / 10` detected** (`Precision = 1.0000`, `Recall = 1.0000`, `F1 = 1.0000`, `FRR = 0.0000`, `FAR = 0.0000`, `NEEDS_REVIEW = 7.14%`).
-- **Multi-Severity Sweep (4 clean + 30 perturbations across `mild` / `moderate` / `severe`):** **`29 / 30` detected** (`Precision = 1.0000`, `Recall = 0.9667`, `F1 = 0.9831`, `FRR = 0.0000`, `FAR = 0.0333`, `NEEDS_REVIEW = 2.94%`).
-- *Honest Scope Note:* A 10-type curated perturbation suite tests known failure modes and does not by itself prove general robustness against arbitrary real-world camera artifacts. See [VISUAL_PERTURBATION_AND_VALIDATOR_RELIABILITY.md](docs/VISUAL_PERTURBATION_AND_VALIDATOR_RELIABILITY.md).
-
-### Independent Unit-Label OCR Validation & Limitations (`src/validation/ocr_verifier.py`)
-- Multi-font, multi-scale OpenCV normalized cross-correlation with HSV needle-pixel suppression returns explicit **`PASS`**, **`FAIL`**, or **`NEEDS_REVIEW`** statuses for `PSI`, `bar`, `kPa`, `°C`, and `°F`.
-- **Empirical Benchmark on `batch_vtf_100` (315 gauges across 100 unwarped images):** **`303 PASS` (96.19%)**, **`11 NEEDS_REVIEW` (3.49%)**, **`1 FAIL` (0.32%)**, mean confidence **`0.8425`**.
-- **Limitation:** OCR currently verifies analog gauge unit labels only; full OCR on tick numerals and digital LCD segments remains future work. See [OCR_VALIDATION_REPORT.md](docs/OCR_VALIDATION_REPORT.md).
+Every admitted task retains its source image, specification, reference answer, provenance, and verification information.
 
 ---
 
-## 7. Multimodal Evaluation Methodology & Verified Gemini Results
+## 4. Eight Visual Reasoning Categories
 
-### 40-Image Stratified Evaluation (`gemini-3.5-flash-lite`)
-- **Run ID:** `run_gemini_35_flash_lite_40` | **Batch:** `batch_vtf_100` | **Mode:** Real Gemini API (`is_mock=false`, zero GT leakage)
-- **Sampling:** Deterministic stratified sample (`seed=2026`) of **40 unique tasks across 40 unique CV-validated images** (5 per each of 8 categories, covering all 4 difficulties).
+IndustrialVisionBench supports eight distinct task categories.
 
-| Metric | Value |
-| :--- | :--- |
-| Evaluated Tasks / Errors / Unparseable | **40 / 0 / 0** |
-| Overall & Scored Accuracy | **60.0%** (24 / 40) |
-| Numeric MAE / RMSE | **3.8906** / **6.6683** |
-| Mean / Median Latency | **3,197.32 ms** / **3,049.07 ms** |
-| Total Tokens | **44,017** |
+| No. | Category | Task description |
+|---:|---|---|
+| 1 | `numeric_gauge_reading` | Read the primary red needle on an analog dial or a numeric value on a digital LCD display. |
+| 2 | `tick_mark_interpretation` | Determine the value of a minor-tick interval or count subdivisions between major ticks. |
+| 3 | `unit_identification` | Identify the measurement unit of a named gauge, such as PSI, bar, kPa, °C or °F. |
+| 4 | `warning_indicator_detection` | Detect active and inactive warning indicators such as OVERPRESSURE, HIGH TEMP, LOW FLOW and VALVE FAULT. |
+| 5 | `spatial_relationship` | Resolve spatial ordering, adjacency and relative positions of gauges and indicators. |
+| 6 | `multiple_gauge_comparison` | Compare same-unit gauges or count gauges within a danger zone. |
+| 7 | `threshold_safety_zone` | Classify readings into safe, caution or danger regions. |
+| 8 | `adversarial_trap_interpretation` | Interpret reversed scales and distractor reference needles without confusing them with the primary reading. |
 
-| Category (`n=5` each) | Accuracy | Difficulty / Trap | Accuracy |
-| :--- | ---: | :--- | ---: |
-| `unit_identification` | **100.0%** (5/5) | `easy` (`n=12`) | **58.3%** (7/12) |
-| `multiple_gauge_comparison` | **80.0%** (4/5) | `medium` (`n=8`) | **87.5%** (7/8) |
-| `threshold_safety_zone` | **80.0%** (4/5) | `hard` (`n=10`) | **50.0%** (5/10) |
-| `warning_indicator_detection` | **80.0%** (4/5) | `adversarial` (`n=10`) | **50.0%** (5/10) |
-| `numeric_gauge_reading` | **60.0%** (3/5) | `distractor_needle` trap (`n=5`) | **20.0%** (1/5) |
-| `spatial_relationship` | **60.0%** (3/5) | `dual_unit_scale` trap (`n=1`) | **100.0%** (1/1) |
-| `adversarial_trap_interpretation` | **20.0%** (1/5) | `none` trap (`n=34`) | **64.7%** (22/34) |
-| `tick_mark_interpretation` | **0.0%** (0/5) | — | — |
+### Difficulty configuration
 
-- **Preserved 5-Image Pilot:** `run_gemini_35_flash_lite_5` on `batch_gemini_5` (`80.0%`, `4/5`, mean latency `4.22 s`, `5,506` tokens) remains preserved in SQLite.
-- **Second Cloud VLM Status:** OpenRouter (`nvidia/nemotron-3.5-super-vl:free` / `openrouter/free`) is supported via `OpenAICompatibleVLMClient` (`free` tier only), but `OPENROUTER_API_KEY` is not configured in the environment, so no second-model requests were run. See [GEMINI_40_IMAGE_EVALUATION.md](docs/GEMINI_40_IMAGE_EVALUATION.md) and [SECOND_MODEL_EVALUATION.md](docs/SECOND_MODEL_EVALUATION.md).
+Tasks are generated across four difficulty levels:
+
+- **Easy:** Direct visual interpretation.
+- **Medium:** Requires combining multiple visual details.
+- **Hard:** More complex scales, layouts or reasoning requirements.
+- **Adversarial:** Deliberately introduces misleading visual conditions and distractors.
 
 ---
 
-## 8. System Architecture & Technology Stack
+## 5. Deterministic Synthetic Dataset Generation
+
+The generation engine uses Python, Pillow, NumPy and seeded PCG64 random-number generation to create reproducible industrial panels.
+
+### Standard benchmark: `batch_vtf_100`
+
+| Dataset property | Result |
+|---|---:|
+| Distinct generated images | 100 |
+| Standard generation seeds | 2000–2089 |
+| Additional minimal pairs | 5 |
+| Minimal-pair seeds | 3000–3004 |
+| OpenCV validation | 100/100 passed |
+| Validated questions | 641 |
+
+### Question distribution by difficulty
+
+| Difficulty | Number of questions |
+|---|---:|
+| Easy | 171 |
+| Medium | 182 |
+| Hard | 144 |
+| Adversarial | 144 |
+| **Total** | **641** |
+
+### Controlled visual variations
+
+The generation pipeline supports scenarios including:
+
+- Reversed gauge scales.
+- Distractor reference needles.
+- Dual-unit concentric scales.
+- Closely spaced tick marks.
+- Similar-looking gauges.
+- Perspective distortion and glare.
+- Gaussian noise and contrast variations.
+
+### Controlled minimal pairs
+
+Minimal pairs allow the benchmark to isolate a specific visual change while holding other scene characteristics constant.
+
+For example, two panels can preserve their layout and lighting while changing a gauge reading or safety-zone position. This helps examine whether a model responds to the intended visual difference rather than unrelated scene variations.
+
+---
+
+## 6. Independent Computer-Vision Validation
+
+A generated question should not be admitted into a benchmark merely because the generation pipeline produced an expected answer.
+
+IndustrialVisionBench uses an independent OpenCV validation layer to inspect the rendered image and compare measurable visual properties with the scene specification.
+
+### Validation checks
+
+- Primary and distractor needle-angle consistency.
+- Safety-zone arc colour verification.
+- Major tick-mark detection.
+- Dial occlusion ratio.
+- Gauge label-plate presence.
+- LED indicator colour and state.
+- LCD contrast and foreground ratio.
+- Warning-indicator readability.
+- Image contrast and sharpness.
+- Perspective quadrilateral integrity.
+
+### Important validation thresholds
+
+| Validation property | Configured threshold |
+|---|---:|
+| Primary needle-angle error | ≤ 5.0° |
+| Distractor needle-angle error | ≤ 6.5° |
+| Dial occlusion ratio | ≥ 0.45 |
+| Michelson contrast | ≥ 0.35 |
+| Laplacian sharpness | ≥ 25.0 |
+| Perspective quad area ratio | ≥ 0.70 |
+
+### Ground-truth and ambiguity safeguards
+
+The question engine independently recomputes gauge readings using `angle_to_value(...)` and scale geometry.
+
+Additional safeguards reject:
+
+- Safety-zone questions too close to threshold boundaries (within 1.5%).
+- Near-tie gauge comparisons with insufficient separation.
+- Ambiguous visual references and non-unique labels.
+
+These mechanisms reduce the risk of admitting visually ambiguous or incorrectly labelled tasks.
+
+---
+
+## 7. Unit-Label OCR Verification
+
+IndustrialVisionBench includes a dedicated unit-label verifier in:
+
+`src/validation/ocr_verifier.py`
+
+It uses multi-font, multi-scale OpenCV normalized cross-correlation with HSV needle-pixel suppression.
+
+Supported unit labels:
+
+`PSI` · `bar` · `kPa` · `°C` · `°F`
+
+The verifier returns one of three outcomes:
+
+- `PASS`
+- `FAIL`
+- `NEEDS_REVIEW`
+
+### Verified OCR results
+
+Evaluation on `batch_vtf_100` covered 315 analog gauges across 100 unwarped images.
+
+| Result | Count | Percentage |
+|---|---:|---:|
+| PASS | 303 | 96.19% |
+| NEEDS_REVIEW | 11 | 3.49% |
+| FAIL | 1 | 0.32% |
+| Mean confidence | — | 0.8425 |
+
+**Current limitation:** OCR validation currently covers analog gauge unit labels. Full OCR verification of tick numerals and digital LCD segments remains future work.
+
+---
+
+## 8. Visual Perturbation and Validator Reliability
+
+A benchmark validator must itself be tested. Otherwise, it is difficult to know whether it reliably rejects corrupted visual tasks.
+
+IndustrialVisionBench implements a controlled visual perturbation framework in:
+
+`src/validation/mutation_testing.py`
+
+Unlike conventional source-code mutation testing, this framework introduces seeded visual and metadata defects into paired image and `PanelSceneGraph` artifacts.
+
+### Six defect families
+
+| Defect family | Examples |
+|---|---|
+| Instrument geometry | Needle displacement, scale reversal, ground-truth metadata mismatch |
+| Semantic labels | Unit-label substitution, missing labels |
+| Indicator state | Warning-indicator colour changes |
+| Visual quality | Low contrast, occlusion |
+| Perspective layout | Perspective distortion |
+| Adversarial ambiguity | Distractor needles |
+
+Each family is examined across mild, moderate and severe perturbation levels.
+
+### Multi-severity verification results
+
+| Metric | Result |
+|---|---:|
+| Clean samples | 4 |
+| Perturbed samples | 30 |
+| Detected perturbations | 29/30 |
+| Precision | 1.0000 |
+| Recall | 0.9667 |
+| F1 score | 0.9831 |
+| False Rejection Rate | 0.0000 |
+| False Acceptance Rate | 0.0333 |
+| NEEDS_REVIEW rate | 2.94% |
+
+### Severe perturbation suite
+
+| Metric | Result |
+|---|---:|
+| Severe perturbations detected | 10/10 |
+| Precision | 1.0000 |
+| Recall | 1.0000 |
+| F1 score | 1.0000 |
+| False Rejection Rate | 0.0000 |
+| False Acceptance Rate | 0.0000 |
+
+**Scope note:** These are results from controlled, curated perturbation suites. They demonstrate detection performance for the tested failure modes, not universal robustness against arbitrary real-world camera conditions.
+
+---
+
+## 9. Harbor 0.25.0 Visual Task Factory
+
+A central part of the Track 2 implementation is the integration of Harbor into the visual-task generation workflow.
+
+IndustrialVisionBench converts independently CV-validated tasks into standardized Harbor-compatible task packages.
+
+### Upstream repository and provenance
+
+The implementation uses the designated upstream repository:
+
+**Repository:** [pallets/click](https://github.com/pallets/click)
+
+**Verified baseline commit:**
+
+`08b803cf32ceb2ae6a772c62d5da42757a897d44`
+
+The baseline provenance is recorded in:
+
+`upstream/PROVENANCE.json`
+
+### Harbor integration details
+
+| Component | Implementation |
+|---|---|
+| Harbor version | 0.25.0 |
+| Schema version | 1.4 |
+| Task generation | `src/harbor_factory/generator.py` |
+| Package validation | `src/harbor_factory/validator.py` |
+| Execution | Docker |
+| Environment mode | Separate |
+| Answer artifact | `/app/answer.txt` |
+
+### Generated task package structure
+
+Each standardized package contains the necessary task instructions, execution environment, solution and verifier components.
+
+```text
+harbor_tasks/
+└── generated_task/
+    ├── task.toml
+    ├── instruction.md
+    ├── README.md
+    ├── environment/
+    │   ├── Dockerfile
+    │   └── panel.png
+    ├── solution/
+    │   └── solve.sh
+    ├── tests/
+    │   ├── Dockerfile
+    │   ├── test.sh
+    │   └── test_outputs.py
+    └── manifest / provenance
+```
+
+### Harbor generation and validation
+
+The factory exposes two API endpoints:
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/v1/harbor/status` | Inspect Harbor integration and package status |
+| `POST /api/v1/harbor/generate` | Generate standardized Harbor task packages |
+
+### Verified Harbor execution
+
+Eight packages were generated, one for each visual reasoning category.
+
+| Verification | Result |
+|---|---:|
+| Generated Harbor packages | 8 |
+| Harbor lint findings | 0 |
+| Package/schema validation | 8/8 passed |
+| Ground-truth isolation | 8/8 passed |
+| Oracle positive verification | 8/8 passed |
+| Negative-answer rejection | 8/8 passed |
+| Docker builds | 8/8 passed |
+| Oracle exceptions | 0 |
+| No-Operation exceptions | 0 |
+
+### Oracle and No-Operation results
+
+| Agent | Expected behaviour | Verified result |
+|---|---|---|
+| Oracle | Uses the correct reference solution | 8/8 tasks, Reward 1.0 |
+| No-Operation | Does not provide the correct solution | 8/8 tasks, Reward 0.0 |
+
+These checks demonstrate both positive solution acceptance and negative answer rejection across the generated task packages.
+
+---
+
+## 10. Vision-Language Model Evaluation
+
+IndustrialVisionBench supports multimodal evaluation through a modular VLM adapter and scoring workflow.
+
+The evaluation process sends the model only the source image and question. Reference answers, tolerance values and internal validation evidence are excluded from model-facing inputs.
+
+### Ground-truth isolation
+
+The model interface follows:
+
+`BaseVLMClient.predict(image_path, prompt)`
+
+The public task API and UI also sanitize internal reference fields.
+
+This separation helps prevent evaluation leakage and ensures that model predictions are compared against reference answers only after inference.
+
+### Verified Gemini evaluation
+
+**Model:** `gemini-3.5-flash-lite`  
+**Run ID:** `run_gemini_35_flash_lite_40`  
+**Dataset:** `batch_vtf_100`  
+**Sampling seed:** `2026`
+
+The evaluation used a deterministic stratified sample of 40 unique tasks across 40 unique CV-validated images, with five tasks from each of the eight categories.
+
+### Overall results
+
+| Metric | Verified result |
+|---|---:|
+| Tasks evaluated | 40 |
+| Correct predictions | 24 |
+| Overall accuracy | 60.0% |
+| Request errors | 0 |
+| Unparseable responses | 0 |
+| Numeric MAE | 3.8906 |
+| Numeric RMSE | 6.6683 |
+| Mean latency | 3,197.32 ms |
+| Median latency | 3,049.07 ms |
+| Total tokens | 44,017 |
+
+### Accuracy by visual task category
+
+| Category | Correct | Accuracy |
+|---|---:|---:|
+| Unit identification | 5/5 | 100% |
+| Multiple gauge comparison | 4/5 | 80% |
+| Threshold safety zone | 4/5 | 80% |
+| Warning indicator detection | 4/5 | 80% |
+| Numeric gauge reading | 3/5 | 60% |
+| Spatial relationship | 3/5 | 60% |
+| Adversarial trap interpretation | 1/5 | 20% |
+| Tick mark interpretation | 0/5 | 0% |
+
+### Accuracy by difficulty
+
+| Difficulty | Correct | Accuracy |
+|---|---:|---:|
+| Easy | 7/12 | 58.3% |
+| Medium | 7/8 | 87.5% |
+| Hard | 5/10 | 50.0% |
+| Adversarial | 5/10 | 50.0% |
+
+### What the results reveal
+
+The evaluation highlights meaningful differences in model performance across visual reasoning categories.
+
+- Unit identification achieved the strongest result in this sample.
+- Multiple-gauge comparison, threshold classification and warning detection each achieved 80%.
+- Tick-mark interpretation remained a significant weakness.
+- Adversarial interpretation also showed substantial difficulty, particularly with distractor needles.
+
+These results help identify where additional visual reasoning improvements and more targeted benchmark scenarios are needed.
+
+### Earlier five-image pilot
+
+A separate pilot evaluation is preserved in the project database:
+
+| Metric | Result |
+|---|---:|
+| Evaluated tasks | 5 |
+| Accuracy | 80% (4/5) |
+| Mean latency | 4.22 seconds |
+| Total tokens | 5,506 |
+
+The pilot is separate from the 40-image stratified evaluation and should not be treated as the same experiment.
+
+### Multi-model evaluation status
+
+The platform supports OpenAI-compatible VLM integrations. OpenRouter integration is available, but a second-model evaluation was not executed because `OPENROUTER_API_KEY` was not configured during the reported evaluation.
+
+---
+
+## 11. Full-Stack Dashboard
+
+IndustrialVisionBench includes a web-based evaluation workspace built with React, Tailwind CSS and Plotly, backed by a FastAPI service.
+
+The dashboard organizes the benchmark workflow into dedicated areas.
+
+| Dashboard section | Functionality |
+|---|---|
+| Overview | Batch status, generated tasks, validation and evaluation summaries |
+| Dataset Explorer | Inspect generated images, task categories and validation status |
+| Task Inspection | View source images, questions, metadata and sanitized validation evidence |
+| Evaluations | Launch and inspect model evaluation runs |
+| Metrics | Examine accuracy, numeric errors, latency and token usage |
+| Model Comparison | Compare evaluation results across available model runs |
+| Harbor | Inspect task-package generation and Harbor validation status |
+
+The dashboard provides a single interface for understanding both benchmark quality and model performance.
+
+---
+
+## 12. System Architecture
+
+The architecture separates scene generation, independent verification, task packaging, model inference and result storage.
 
 ```mermaid
 flowchart TB
-    UI["React 18 + Tailwind CSS + Plotly Dashboard<br/>(Overview, Dataset Explorer, Evaluations, Metrics, Compare)"]
-    API["FastAPI Backend (/api/v1)<br/>Batches, Tasks, Eval Runner, Export, Concurrency Lock"]
-    FAC["Task Factory<br/>(Pillow + NumPy + QuestionEngine)"]
-    VAL["CV & OCR Validator<br/>(OpenCV + UnitLabelOCRVerifier)"]
-    EVAL["VLM Evaluation & Scoring<br/>(Gemini / Ollama / OpenAI-Compatible / Mock)"]
-    DB["SQLite (WAL) + Artifact & Export Store"]
+    USER["User / Researcher"]
 
-    UI <-->|REST JSON + Static PNGs| API
-    API --> FAC
-    FAC --> VAL
-    VAL --> EVAL
-    FAC --> DB
-    VAL --> DB
-    EVAL --> DB
+    UI["React 18 Dashboard<br/>Tailwind CSS + Plotly"]
+    API["FastAPI Backend<br/>REST API"]
+
+    FACTORY["Synthetic Task Factory<br/>Pillow + NumPy + Question Engine"]
+    VALIDATOR["Independent CV + OCR<br/>OpenCV + UnitLabelOCRVerifier"]
+    HARBOR["Harbor Factory<br/>Harbor 0.25.0"]
+    DOCKER["Docker Execution<br/>Harbor Runner + Verifiers"]
+    VLM["VLM Evaluation<br/>Gemini / Compatible Adapters"]
+    DB["SQLite WAL<br/>Tasks + Runs + Metrics + Artifacts"]
+
+    USER --> UI
+    UI <--> API
+    API --> FACTORY
+    FACTORY --> VALIDATOR
+    VALIDATOR --> HARBOR
+    HARBOR --> DOCKER
+    VALIDATOR --> VLM
+    FACTORY --> DB
+    VALIDATOR --> DB
+    DOCKER --> DB
+    VLM --> DB
+    DB --> API
 ```
 
-- **Backend:** Python 3.11+, FastAPI, Pydantic v2, Pillow, NumPy, OpenCV (`opencv-python-headless`), HTTPX, SQLite (WAL), Pytest.
-- **Frontend:** React 18, Vite, Tailwind CSS, Plotly (`plotly.js-dist-min`), Lucide Icons, Vitest.
+### Technology stack
 
-### Key Backend API Endpoints (`/api/v1`)
-- `GET /api/v1/health` — Backend health and DB connectivity.
-- `POST /api/v1/batches/generate` & `GET /api/v1/batches` — Generate/list synthetic panel batches.
-- `GET /api/v1/tasks` & `GET /api/v1/tasks/{task_id}` — Paginated validated tasks & sanitized CV evidence (no GT leakage).
-- `POST /api/v1/evaluations` & `GET /api/v1/evaluations/{run_id}/metrics` — Launch resumable evaluations and retrieve stratified metrics.
-- `GET /api/v1/evaluations/compare` — Side-by-side multi-model comparison.
-- `GET /api/v1/validation/mutation-metrics` — Visual perturbation & validator reliability report.
-- `GET /api/v1/harbor/status` & `POST /api/v1/harbor/generate` — Harbor `0.25.0` task-package validation status, `pallets/click` baseline provenance, and package generation.
-- `POST /api/v1/batches/{batch_id}/export` — Generate self-contained JSONL/CSV/PNG export bundles.
+| Layer | Technologies |
+|---|---|
+| Programming language | Python 3.11+ |
+| Synthetic generation | Pillow, NumPy |
+| Computer vision | OpenCV |
+| OCR verification | OpenCV normalized cross-correlation |
+| Backend | FastAPI, Pydantic |
+| Data storage | SQLite with WAL |
+| Task packaging | Harbor 0.25.0 |
+| Container execution | Docker |
+| Frontend | React 18, Vite |
+| UI styling | Tailwind CSS |
+| Data visualization | Plotly |
+| Model evaluation | Gemini API, modular VLM adapters |
+| Backend testing | Pytest |
+| Frontend testing | Vitest |
+| CI | GitHub Actions |
 
 ---
 
-## 9. Installation & Running Locally (Windows)
+## 13. Backend API
+
+The FastAPI backend exposes endpoints for the main benchmark operations.
+
+Base API prefix:
+
+`/api/v1`
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/health` | Backend health and database connectivity |
+| POST | `/batches/generate` | Generate a synthetic benchmark batch |
+| GET | `/batches` | List available batches |
+| GET | `/tasks` | Retrieve validated tasks |
+| GET | `/tasks/{task_id}` | Inspect a specific task |
+| POST | `/evaluations` | Launch a model evaluation |
+| GET | `/evaluations/{run_id}/metrics` | Retrieve evaluation metrics |
+| GET | `/evaluations/compare` | Compare evaluation runs |
+| GET | `/validation/mutation-metrics` | Retrieve validator reliability metrics |
+| GET | `/harbor/status` | Inspect Harbor integration status |
+| POST | `/harbor/generate` | Generate Harbor task packages |
+| POST | `/batches/{batch_id}/export` | Export benchmark artifacts |
+
+Interactive API documentation is available through Swagger UI when the backend is running:
+
+`http://127.0.0.1:8000/docs`
+
+---
+
+## 14. Installation and Local Execution
 
 ### Prerequisites
-- Python 3.11+
-- Node.js 22+ and npm
 
-### Backend Setup
+- Python 3.11 or later
+- Node.js 22 or later
+- npm
+- Git
+- Docker Desktop with Linux-container support for Harbor task execution
+
+### Step 1 — Clone the repository
+
 ```powershell
-cd D:\Visual-Task-Factory
+git clone https://github.com/divyasaminathan02/Visual-Task-Factory.git
+cd Visual-Task-Factory
+```
+
+### Step 2 — Create and activate the Python environment
+
+```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
+```
+
+### Step 3 — Install backend dependencies
+
+```powershell
 pip install -r requirements.txt
+```
+
+### Step 4 — Configure environment variables
+
+Set the required provider key in your environment. Do not commit API keys or real credentials.
+
+```powershell
+$env:GEMINI_API_KEY="YOUR_API_KEY"
+```
+
+Optional OpenAI-compatible provider variables include:
+
+- `OPENROUTER_API_KEY`
+- `GROQ_API_KEY`
+- `VLM_API_KEY`
+
+### Step 5 — Start the backend
+
+```powershell
 python -m uvicorn src.api.main:app --host 127.0.0.1 --port 8000
 ```
-- **Swagger / OpenAPI Docs:** `http://127.0.0.1:8000/docs`
 
-### Frontend Setup
+Backend:
+
+`http://127.0.0.1:8000`
+
+API documentation:
+
+`http://127.0.0.1:8000/docs`
+
+### Step 6 — Install frontend dependencies
+
+Open another terminal:
+
 ```powershell
 cd D:\Visual-Task-Factory\frontend
 npm ci
-npm run dev
 ```
-- **React Dashboard:** `http://127.0.0.1:5173`
 
-### Environment Variables
-Set keys in your OS environment or `.env` (never commit `.env` or real keys):
-- `GEMINI_API_KEY` — Required for `gemini` provider (`gemini-3.5-flash-lite`).
-- `OPENROUTER_API_KEY` / `GROQ_API_KEY` / `VLM_API_KEY` — Optional for second OpenAI-compatible free-tier vision models.
-
----
-
-## 10. Testing, CI & Reproducibility
+### Step 7 — Start the frontend
 
 ```powershell
-# Backend (68 tests)
-.\.venv\Scripts\python.exe -m pytest
-
-# Frontend (3 tests + production build)
-cd frontend
-npm ci
-npm test
-npm run build
+npm run dev
 ```
 
-- **GitHub Actions CI (`.github/workflows/ci.yml`):** Automatically runs `pytest`, `npm ci`, `npm test`, and `npm run build` on Node.js 22 and Python 3.11 on every push/PR to `main`.
-- **Reproduce 100-Image Dataset & Export Bundles:**
-  ```powershell
-  $env:PYTHONPATH="."
-  .\.venv\Scripts\python.exe scripts\build_benchmark_100.py
-  ```
+Dashboard:
+
+`http://127.0.0.1:5173`
+
+### Running the project
+
+Start the backend and frontend in separate terminals. For Harbor execution, ensure Docker Desktop is running and the required Harbor environment is configured.
 
 ---
 
-## 11. Screenshots & Demo Video
+## 15. Testing, CI and Reproducibility
 
-- **Demo Script & Narration:** [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | [docs/VIDEO_NARRATION.md](docs/VIDEO_NARRATION.md)
-- **Screenshot Checklist:** [docs/SCREENSHOT_CHECKLIST.md](docs/SCREENSHOT_CHECKLIST.md)
-- **Demo Video (`IndustrialVisionBench_Hackathon_Demo.mp4`):** *Narrated screenshot-based walkthrough (hosted video link placeholder — not stored in Git).*
+The project includes backend tests, frontend tests, a production build workflow and GitHub Actions CI.
+
+### Verified test results
+
+| Test area | Result |
+|---|---:|
+| Backend pytest suite | 68 passed |
+| Frontend Vitest suite | 3 passed |
+| Frontend production build | Successful |
+| GitHub Actions CI | Successful |
+
+The GitHub Actions workflow runs backend tests, installs frontend dependencies, executes frontend tests and builds the production frontend.
+
+### Reproducibility
+
+The project records:
+
+- Dataset generation seeds.
+- Scene specifications and task metadata.
+- Upstream repository and baseline commit provenance.
+- Harbor package manifests.
+- Model evaluation run IDs.
+- Validation and verifier results.
+
+To reproduce the 100-image benchmark generation:
+
+```powershell
+$env:PYTHONPATH="."
+.\.venv\Scripts\python.exe scripts\build_benchmark_100.py
+```
 
 ---
 
-## 12. Team Members — BytesBlaze
+## 16. Demo Video
 
-**Innodata Frontier AI Hackathon 2026 — Track 2: Visual Task Factory**
-- **Rudhrashini M S** — Team Leader
-- **Namisha D**
-- **Dhanwanth DJ**
-- **Sri Divya Dharshini V S**
+### IndustrialVisionBench — Complete Workflow Demonstration
 
-See [HARBOR_INTEGRATION.md](docs/HARBOR_INTEGRATION.md) for Harbor `0.25.0` task architecture and `pallets/click` (`08b803c`) baseline provenance.
+A silent 3-minute-20-second walkthrough of the implemented platform.
+
+The demonstration covers:
+
+1. Benchmark overview.
+2. Synthetic dataset generation.
+3. Task-level inspection.
+4. Independent visual validation.
+5. Model evaluation.
+6. Metrics and run analysis.
+7. Failure analysis.
+8. Model comparison.
+9. Harbor task factory and API.
+10. Final project and team overview.
+
+**Watch the project demonstration:**
+
+[OPEN INDUSTRIALVISIONBENCH DEMO VIDEO — INSERT GOOGLE DRIVE LINK HERE]
+
+The video is hosted separately from the GitHub repository.
 
 ---
 
-## 13. Known Limitations, Future Scope & License
+## 17. Deliverables and Verified Engineering Evidence
 
-- **Known Limitations:** `gemini-3.5-flash-lite` 40-image run is a 5-per-category stratified sample (`60.0%` accuracy, struggling on `tick_mark_interpretation` `0/5` and `distractor_needle` `1/5`); OCR covers gauge unit labels only; second cloud model awaits `OPENROUTER_API_KEY`.
-- **Future Scope:** Full OCR on tick numerals and digital LCD segments, multi-model free-tier comparison on `batch_vtf_100`, and additional industrial/scientific domains via `BaseSceneGenerator`.
-- **License:** [MIT License](LICENSE)
+IndustrialVisionBench is supported by implementation, automated tests and reproducible execution evidence.
+
+| Deliverable | Status |
+|---|---|
+| Synthetic industrial-panel generation | Implemented |
+| Eight-category task generation | Implemented |
+| Independent OpenCV validation | Implemented |
+| Unit-label OCR verification | Implemented |
+| Ground-truth isolation | Implemented |
+| Visual perturbation testing | Implemented |
+| Harbor 0.25.0 task factory | Implemented |
+| Eight standardized Harbor packages | Generated and validated |
+| Docker execution | 8/8 builds passed |
+| Oracle positive verification | 8/8 Reward 1.0 |
+| No-Operation negative verification | 8/8 Reward 0.0 |
+| FastAPI backend | Implemented |
+| React evaluation dashboard | Implemented |
+| Gemini model evaluation | 40-image run completed |
+| Backend and frontend tests | Passed |
+| GitHub Actions CI | Successful |
+
+### Repository provenance
+
+**Upstream repository:** `pallets/click`
+
+**Verified baseline SHA:**
+
+`08b803cf32ceb2ae6a772c62d5da42757a897d44`
+
+**Final implementation commit:**
+
+`4314faa`
+
+---
+
+## 18. Known Limitations and Future Scope
+
+The project distinguishes verified capabilities from areas that require further work.
+
+### Current limitations
+
+- The reported Gemini evaluation contains 40 stratified tasks, with five samples per category. It is not a full evaluation of every task in the 641-question benchmark.
+- Tick-mark interpretation remains a difficult category in the reported Gemini sample.
+- Unit-label OCR currently covers analog gauge labels, not complete tick-numeral or digital LCD OCR.
+- A second cloud VLM evaluation remains pending because the OpenRouter API key was not configured during the reported run.
+- The perturbation results cover curated defect types and do not establish universal robustness against arbitrary real-world imaging conditions.
+
+### Future development
+
+- Extend OCR to tick numerals and digital LCD segments.
+- Evaluate additional VLMs using the same stratified benchmark.
+- Expand industrial instrument and telemetry scenarios.
+- Introduce more controlled adversarial visual conditions.
+- Expand reliability testing across larger perturbation datasets.
+- Extend benchmark analytics and comparative evaluation capabilities.
+
+---
+
+## 19. Team BytesBlaze
+
+**Innodata Frontier AI Hackathon 2026**  
+**Track 2 — Visual Task Factory**
+
+| Team member | Role |
+|---|---|
+| Rudhrashini M S | Team Leader |
+| Namisha D | Team Member |
+| Dhanwanth DJ | Team Member |
+| Sri Divya Dharshini V S | Team Member |
+
+---
+
+## 20. Repository Structure
+
+```text
+Visual-Task-Factory/
+│
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+│
+├── docs/
+│   ├── HARBOR_INTEGRATION.md
+│   ├── DEMO_SCRIPT.md
+│   ├── VIDEO_NARRATION.md
+│   ├── SCREENSHOT_CHECKLIST.md
+│   ├── GEMINI_40_IMAGE_EVALUATION.md
+│   ├── SECOND_MODEL_EVALUATION.md
+│   ├── OCR_VALIDATION_REPORT.md
+│   └── VISUAL_PERTURBATION_AND_VALIDATOR_RELIABILITY.md
+│
+├── frontend/
+│   ├── src/
+│   ├── package.json
+│   └── vite.config.js
+│
+├── harbor_tasks/
+│   └── generated Harbor task packages
+│
+├── scripts/
+│   └── build_benchmark_100.py
+│
+├── src/
+│   ├── api/
+│   ├── factory/
+│   ├── harbor_factory/
+│   ├── validation/
+│   └── evaluation/
+│
+├── tests/
+│
+├── upstream/
+│   └── PROVENANCE.json
+│
+├── README.md
+├── pyproject.toml
+├── requirements.txt
+└── LICENSE
+```
+
+---
+
+## 21. License
+
+This project is distributed under the **MIT License**.
+
+See [LICENSE](LICENSE) for details.
+
+---
+
+<p align="center">
+
+### IndustrialVisionBench
+
+**From visual data to measurable AI reliability.**
+
+**Generate. Verify. Benchmark.**
+
+Built by **BytesBlaze**  
+Innodata Frontier AI Hackathon 2026 · Track 2
+
+</p>
