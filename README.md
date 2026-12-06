@@ -98,10 +98,26 @@ IndustrialVisionBench addresses these gaps by generating **seeded, pixel-verifie
 - **Independent Ground Truth & Ambiguity Guards:**
   - `angle_to_value(...)` independently recomputes gauge values from needle angle and scale geometry.
   - Boundary guard rejects `threshold_safety_zone` tasks within `1.5%` of zone borders; gap guard rejects near-tie comparisons (`< 2 * tolerance`); unique-label guard prevents ambiguous references.
-- **OpenCV Pixel Gates & Visual Mutation Testing (`src/validation/`):**
-  - Primary needle angle (`<= 5.0°`) & distractor needle angle (`<= 6.5°`) via radial HSV histograms.
-  - Safety-zone arc HSV verification (`0.785r`), major-tick radial peak counting (`0.73r`), dial occlusion ratio (`>= 0.45`), gauge label-plate presence, LED median HSV classification, LCD local contrast & phosphor pixel ratio, warning tile HSV readability, global Michelson contrast (`>= 0.35`), Laplacian sharpness (`>= 25.0`), and perspective quad integrity (`>= 0.70` area ratio).
-  - **Visual Mutation Benchmark (`src/validation/mutation_testing.py`):** Evaluated against 10 controlled visual/metadata mutations (`needle_displacement`, `scale_reversal`, `unit_label_substitution`, `warning_indicator_color_change`, `missing_label`, `low_contrast`, `perspective_distortion`, `distractor_needle`, `occlusion`, `metadata_gt_mismatch`) + 4 clean difficulty baselines: **`9 / 10` detected (`Precision = 1.00`, `Recall = 0.90`, `FRR = 0.00`, `FAR = 0.10`)**. Only `unit_label_substitution` was missed due to the absence of full text OCR.
+- **OpenCV Pixel Gates & Independent OCR (`src/validation/cv_verifier.py`, `ocr_verifier.py`):**
+  - Primary needle angle (`<= 5.0°`) & distractor needle angle (`<= 6.5°`) via radial HSV histograms, safety-zone arc HSV verification (`0.785r`), major-tick radial peak counting (`0.73r`), dial occlusion ratio (`>= 0.45`), gauge label-plate presence, LED median HSV classification, LCD local contrast & phosphor pixel ratio, warning tile HSV readability, global Michelson contrast (`>= 0.35`), Laplacian sharpness (`>= 25.0`), and perspective quad integrity (`>= 0.70` area ratio).
+  - **Independent Unit-Label OCR (`UnitLabelOCRVerifier`):** Multi-font, multi-scale normalized cross-correlation with HSV needle-suppression returning explicit `PASS` / `FAIL` / `NEEDS_REVIEW` statuses for `PSI`, `bar`, `kPa`, `°C`, and `°F`. Across all **315 gauges** in `batch_vtf_100`: **`303 PASS` (96.19%)**, **`11 NEEDS_REVIEW` (3.49%)**, **`1 FAIL` (0.32%)**, mean confidence `0.8425`.
+
+### Industrial Visual Perturbation & Validator Reliability Framework (`src/validation/mutation_testing.py`)
+
+Unlike conventional **source-code mutation testing** (which injects syntactic operators into program code to test unit-test coverage), our **Visual Perturbation & Validator Reliability Framework** injects controlled, seeded visual and metadata defects into paired `(image, PanelSceneGraph)` artifacts across **6 defect families** (`instrument_geometry`, `semantic_labels`, `indicator_state`, `visual_quality`, `perspective_layout`, `adversarial_ambiguity`) and **3 severities** (`mild`, `moderate`, `severe`), measuring whether `VisualValidator` rejects corrupted samples without falsely rejecting clean ones:
+
+```mermaid
+flowchart LR
+    A["Original Generated Panel<br/>(Clean Image + Scene Graph)"] --> B["Controlled Visual/Metadata Perturbation<br/>(6 Families x 3 Severities, Seeded)"]
+    B --> C["Expected Outcome<br/>(Clean=PASS, Perturbed=FAIL)"]
+    C --> D["Independent CV + OCR Verifier<br/>(VisualValidator)"]
+    D --> E["PASS / FAIL / NEEDS_REVIEW"]
+    E --> F["Reliability Metrics<br/>(Precision, Recall, F1, FAR, FRR)"]
+    F --> G["Exportable JSON / API Report"]
+```
+
+- **Severe Suite (4 clean + 10 perturbations):** **`10 / 10` detected** (`Precision = 1.0000`, `Recall = 1.0000`, `F1 = 1.0000`, `FRR = 0.0000`, `FAR = 0.0000`, `NEEDS_REVIEW = 7.14%`).
+- **Multi-Severity Sweep (4 clean + 30 perturbations across `mild` / `moderate` / `severe`):** **`29 / 30` detected** (`Precision = 1.0000`, `Recall = 0.9667`, `F1 = 0.9831`, `FRR = 0.0000`, `FAR = 0.0333`, `NEEDS_REVIEW = 2.94%`). Only mild `perspective_distortion` (`inset=0.08`) passed because `> 70%` of the warped quad remained intact. See [VISUAL_PERTURBATION_AND_VALIDATOR_RELIABILITY.md](docs/VISUAL_PERTURBATION_AND_VALIDATOR_RELIABILITY.md).
 
 ---
 
@@ -118,23 +134,25 @@ IndustrialVisionBench addresses these gaps by generating **seeded, pixel-verifie
 - Scoring dispatches on `AnswerType` and `ScoringFormat` (`numeric_tolerance`, `exact_match`, `case_insensitive_exact`, `set_match`).
 - Reports `overall_accuracy`, `scored_accuracy`, `error_rate`, `unparseable_rate`, `numeric_mae`, `numeric_rmse`, stratified accuracies with sample sizes, minimal-pair `distinguished_rate`, and confusion matrices with an explicit `__UNKNOWN__` column.
 
-### Real Model Pilot Evaluation (`gemini-3.5-flash-lite`)
+### Real Model Evaluations (`gemini-3.5-flash-lite`)
 
-> **Note:** The Gemini evaluation below is a **5-image pilot** (`batch_gemini_5`, `run_gemini_35_flash_lite_5`, `is_mock=false`), not a large-scale statistical benchmark. Broader multi-model comparisons on `batch_vtf_100` are pending.
+#### A. 40-Image Stratified Benchmark (`batch_vtf_100`, `run_gemini_35_flash_lite_40`, `is_mock=false`)
+Deterministic stratified sample (`seed=2026`, **40 unique tasks across 40 unique CV-validated images**, 5 per each of the 8 categories, covering all 4 difficulties):
 
-- **Overall Accuracy:** **`80.0%`** (`4 / 5`), `0` API errors, `0` unparseable responses
-- **Mean Latency:** `4.22 s` (`4224.49 ms`) | **Total Tokens:** `5,506` | **Numeric MAE / RMSE:** `5.31` / `6.21`
-- **Results by Category:**
-  - `numeric_gauge_reading` (`easy`): `62` vs `59.91` (error `2.09`) — **PASS**
-  - `threshold_safety_zone` (`medium`): `safe` vs `safe` — **PASS**
-  - `unit_identification` (`hard`): `PSI` vs `PSI` — **PASS**
-  - `warning_indicator_detection` (`medium`): `false` vs `false` — **PASS**
-  - `adversarial_trap_interpretation` (`adversarial`, reversed scale + distractor needle): **`35` vs `26.47` (error `8.53`) — FAIL**
+- **Overall & Scored Accuracy:** **`60.0%`** (`24 / 40`), `0` API errors, `0` unparseable responses
+- **Mean / Median Latency:** `3.20 s` (`3,197.32 ms`) / `3.05 s` (`3,049.07 ms`) | **Total Tokens:** `44,017` | **Numeric MAE / RMSE:** `3.8906` / `6.6683`
+- **Category Accuracy (`n=5` each):** `unit_identification` **100%** (`5/5`), `multiple_gauge_comparison` **80%** (`4/5`), `threshold_safety_zone` **80%** (`4/5`), `warning_indicator_detection` **80%** (`4/5`), `numeric_gauge_reading` **60%** (`3/5`), `spatial_relationship` **60%** (`3/5`), `adversarial_trap_interpretation` **20%** (`1/5`), `tick_mark_interpretation` **0%** (`0/5`).
+- **Difficulty Accuracy:** `easy` `58.3%` (`7/12`), `medium` `87.5%` (`7/8`), `hard` `50.0%` (`5/10`), `adversarial` `50.0%` (`5/10`).
+- **Trap Accuracy:** `none` `64.7%` (`22/34`), `dual_unit_scale` `100.0%` (`1/1`), `distractor_needle` `20.0%` (`1/5`).
+- Full breakdown: [GEMINI_40_IMAGE_EVALUATION.md](docs/GEMINI_40_IMAGE_EVALUATION.md).
+
+#### B. 5-Image Pilot (`batch_gemini_5`, `run_gemini_35_flash_lite_5`, `is_mock=false`)
+- **Overall Accuracy:** **`80.0%`** (`4 / 5`), `0` API errors, `0` unparseable responses | **Mean Latency:** `4.22 s` | **Total Tokens:** `5,506`
 
 ### Failure Analysis & Known Limitations
-1. **Adversarial Vulnerability:** Even when `gemini-3.5-flash-lite` scores `100%` on standard panels, combining a reversed scale with a distractor needle causes an `8.53`-unit reading error.
-2. **No Full Text OCR Validation:** OpenCV verifies geometry, angles, colors, ticks, and contrast, but does not run OCR on rendered gauge labels, tick numbers, or digital LCD digits.
-3. **Second Real Cloud Model Pending:** OpenRouter (`nvidia/nemotron-nano-12b-v2-vl:free`) is supported via `OpenAICompatibleVLMClient` and awaits `OPENROUTER_API_KEY` configuration for a live 2-model comparison.
+1. **Fine Minor-Tick & Adversarial Vulnerability:** Across the 40-image stratified run, `gemini-3.5-flash-lite` scored `0/5` on `tick_mark_interpretation` (misestimating fractional steps like `2.5`, `7.5`, `12.5`) and `1/5` (`20.0%`) on `distractor_needle` traps.
+2. **OCR Scope:** Independent OCR verifies analog gauge unit labels (`PSI`, `bar`, `kPa`, `°C`, `°F`), while full OCR on tick numerals and digital LCD segments remains future work.
+3. **Second Real Cloud Model Pending:** OpenRouter (`nvidia/nemotron-3.5-super-vl:free` / `openrouter/free`) is supported via `OpenAICompatibleVLMClient` and awaits `OPENROUTER_API_KEY` configuration (see [SECOND_MODEL_EVALUATION.md](docs/SECOND_MODEL_EVALUATION.md)).
 
 ---
 
