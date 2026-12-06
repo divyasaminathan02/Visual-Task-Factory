@@ -1,5 +1,5 @@
 schema_version = "1.4"
-artifacts = []
+artifacts = ["/app/answer.txt"]
 
 [task]
 name = "bytesblaze/ivb-multiple-gauge-comparison-batch-vtf-100-s005-q6"

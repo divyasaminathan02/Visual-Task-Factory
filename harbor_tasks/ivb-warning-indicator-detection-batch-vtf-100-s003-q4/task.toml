@@ -1,5 +1,5 @@
 schema_version = "1.4"
-artifacts = []
+artifacts = ["/app/answer.txt"]
 
 [task]
 name = "bytesblaze/ivb-warning-indicator-detection-batch-vtf-100-s003-q4"

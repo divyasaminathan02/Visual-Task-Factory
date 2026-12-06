@@ -12,7 +12,17 @@ TOLERANCE = 12.5
 
 
 def _answer_path() -> Path:
-    return Path(os.environ.get("IVB_ANSWER_PATH", "/app/answer.txt"))
+    env_p = os.environ.get("IVB_ANSWER_PATH")
+    if env_p:
+        return Path(env_p)
+    for candidate in (
+        Path("/app/answer.txt"),
+        Path("/logs/artifacts/answer.txt"),
+        Path("/logs/artifacts/app/answer.txt"),
+    ):
+        if candidate.exists():
+            return candidate
+    return Path("/app/answer.txt")
 
 
 def _normalize_bool(val: str) -> str:

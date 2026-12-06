@@ -48,7 +48,7 @@ def _render_task_toml(
 ) -> str:
     desc = f"IndustrialVisionBench {task.category.value} ({task.difficulty.value}) visual reasoning task."
     return f'''schema_version = "{HARBOR_SCHEMA_VERSION}"
-artifacts = []
+artifacts = ["/app/answer.txt"]
 
 [task]
 name = "bytesblaze/{harbor_task_name}"
@@ -186,7 +186,17 @@ TOLERANCE = {tol}
 
 
 def _answer_path() -> Path:
-    return Path(os.environ.get("IVB_ANSWER_PATH", "/app/answer.txt"))
+    env_p = os.environ.get("IVB_ANSWER_PATH")
+    if env_p:
+        return Path(env_p)
+    for candidate in (
+        Path("/app/answer.txt"),
+        Path("/logs/artifacts/answer.txt"),
+        Path("/logs/artifacts/app/answer.txt"),
+    ):
+        if candidate.exists():
+            return candidate
+    return Path("/app/answer.txt")
 
 
 def _normalize_bool(val: str) -> str:

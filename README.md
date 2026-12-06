@@ -33,7 +33,7 @@ IndustrialVisionBench solves these gaps with **seeded, pixel-verified, adversari
 - **Controlled Minimal Pairs:** Paired panels isolating a single gauge's numeric reading or safety-zone shift while holding layout, lighting, and distortions constant.
 - **Strict Ground-Truth Isolation:** `BaseVLMClient.predict(image_path, prompt)` receives only the PNG and question string; public API/UI endpoints strip `ground_truth`, `tolerance`, and `evidence`.
 - **Visual Perturbation & Validator Reliability Suite:** Quantitative precision/recall/F1/FAR/FRR auditing of the validator itself across 6 defect families and 3 severities.
-- **Harbor v0.25.0 Visual Task Factory (`src/harbor_factory/`):** Converts CV-validated tasks into standardized Harbor `0.25.0` (`schema_version = "1.4"`) task packages (`task.toml`, `instruction.md`, `environment/`, `solution/solve.sh`, `tests/test.sh`, `tests/test_outputs.py`) linked to designated upstream baseline **`pallets/click`** (`08b803cf32ceb2ae6a772c62d5da42757a897d44`).
+- **Harbor v0.25.0 Visual Task Factory (`src/harbor_factory/`):** Converts CV-validated tasks into standardized Harbor `schema_version = "1.4"` packages (`artifacts = ["/app/answer.txt"]`, `environment_mode = "separate"`) linked to **`pallets/click`** (`08b803cf32ceb2ae6a772c62d5da42757a897d44`). Verified with `harbor lint` (`[]`), Docker `29.8.2` **`--agent oracle` (`8/8` `Reward = 1.0`, `0` exceptions)**, and **`--agent nop` (`8/8` `Reward = 0.0`, `0` exceptions)**.
 - **Full-Stack Platform:** FastAPI backend + React/Tailwind/Plotly dashboard + one-click reproducible export bundles.
 
 ---

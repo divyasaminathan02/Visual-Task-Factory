@@ -13,8 +13,8 @@
 | Second Real Cloud VLM Comparison | **BLOCKED** | OpenRouter (`nvidia/nemotron-3.5-super-vl:free` / `openrouter/free`) verified free-tier compatible, but `OPENROUTER_API_KEY` not configured; zero fake metrics |
 | FastAPI + React/Tailwind/Plotly UI | **PASS** | Mock vs real runs clearly labeled; zero GT leakage; perturbation & OCR metrics surfaced in `OverviewPage` |
 | Upstream Baseline (`pallets/click`) | **PASS** | Cloned into `upstream/click` (`08b803cf32ceb2ae6a772c62d5da42757a897d44`, `main`, BSD-3-Clause); provenance in `upstream/PROVENANCE.json` |
-| Harbor v0.25.0 Task Packages | **PASS** | **8/8** packages (`harbor_tasks/`) validated against `harbor==0.25.0` `TaskConfig`, GT isolated, **8/8** oracle pass, **8/8** negative reject |
-| Docker Container Execution | **BLOCKED** | Docker Desktop daemon not running / config access denied (`~/.docker/config.json`); container builds not executed |
+| Harbor v0.25.0 Task Packages | **PASS** | **8/8** packages (`harbor_tasks/`) pass `harbor lint` (`[]`), `TaskConfig` schema, GT isolation, and local oracle/negative pytest |
+| Docker Build & Harbor Execution | **PASS** | Docker `29.8.2` + `harbor==0.25.0`: **`harbor run --agent oracle`** **8/8 `Reward=1.0`** (`0` exceptions, `2m 23s`); **`--agent nop`** **8/8 `Reward=0.0`** (`0` exceptions, `2m 43s`) |
 | Organizer Google Doc Reference | **BLOCKED** | Official Google Doc returned `HTTP 404: Not Found`; continued with explicit requirements |
 | Backend & Frontend Test Suites | **PASS** | **68** Pytest passed; **3** Vitest passed; Vite production build succeeded |
 | GitHub Actions CI (Node 22 + Python 3.11) | **PASS** | `package-lock.json` synced; remote runs `47641202117` and `47643026951` completed `success` |
