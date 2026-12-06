@@ -34,7 +34,17 @@ def test_visual_mutation_suite_metrics(tmp_path):
     assert report.clean_passed == 4
     assert report.false_rejection_rate == 0.0
     assert report.total_mutations == 10
-    # 9/10 CV-detectable mutations caught; unit_label_substitution is honestly expected to be missed without OCR
-    assert report.detected_mutations >= 9
+    # With independent OCR unit-label verification, all 10/10 severe perturbations are caught
+    assert report.detected_mutations == 10
     assert report.precision == 1.0
-    assert report.recall >= 0.9
+    assert report.recall == 1.0
+    assert report.f1_score == 1.0
+    assert len(report.by_family) == 6
+
+
+def test_visual_perturbation_multi_severity_sweep(tmp_path):
+    report = run_visual_mutation_suite(tmp_path, severities=("mild", "moderate", "severe"))
+    assert report.clean_total == 4
+    assert report.total_mutations == 30
+    assert set(report.by_severity.keys()) == {"mild", "moderate", "severe"}
+    assert report.f1_score >= 0.90

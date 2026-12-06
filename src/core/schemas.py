@@ -302,6 +302,24 @@ class WarningCVMeasurement(BaseModel):
     passed: bool
 
 
+class OCRStatus(str, Enum):
+    PASS = "PASS"
+    FAIL = "FAIL"
+    NEEDS_REVIEW = "NEEDS_REVIEW"
+
+
+class GaugeOCRMeasurement(BaseModel):
+    """Independent OpenCV OCR verification measurement for a gauge's unit label."""
+
+    gauge_id: str
+    expected_unit: str
+    detected_unit: Optional[str] = None
+    confidence: float = 0.0
+    margin: float = 0.0
+    status: OCRStatus
+    reason: str = ""
+
+
 class ValidationReport(BaseModel):
     """Complete pixel-level validation report and evidence for a generated panel."""
 
@@ -312,7 +330,9 @@ class ValidationReport(BaseModel):
     sharpness_score: float
     max_needle_angle_error_deg: float
     max_value_error: float
+    ocr_status: OCRStatus = OCRStatus.PASS
     gauge_measurements: list[GaugeCVMeasurement] = Field(default_factory=list)
+    ocr_measurements: list[GaugeOCRMeasurement] = Field(default_factory=list)
     led_measurements: list[LEDCVMeasurement] = Field(default_factory=list)
     warning_measurements: list[WarningCVMeasurement] = Field(default_factory=list)
     checks: list[ValidationCheck] = Field(default_factory=list)

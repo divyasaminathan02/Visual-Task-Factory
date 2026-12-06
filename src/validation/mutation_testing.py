@@ -1,22 +1,48 @@
-"""Domain-specific visual-data mutation testing framework for VisualValidator."""
+"""Industrial Visual Perturbation & Validator Reliability Framework.
+
+Evaluates `VisualValidator` (OpenCV + independent OCR) against paired clean
+and controlled perturbed panel scenes across six industrial defect families.
+"""
 
 from collections import defaultdict
 from pathlib import Path
+from typing import Literal
 import cv2
 import numpy as np
 from pydantic import BaseModel, Field
 
-from src.core.schemas import DifficultyLevel, PanelConfig, PanelSceneGraph, TrapType
+from src.core.schemas import DifficultyLevel, OCRStatus, PanelConfig, PanelSceneGraph, TrapType
 from src.factory.panel_generator import IndustrialPanelGenerator
 from src.storage.artifacts import ArtifactStore
 from src.validation.cv_verifier import VisualValidator
+
+SeverityLevel = Literal["mild", "moderate", "severe"]
+
+PERTURBATION_FAMILIES: dict[str, str] = {
+    "needle_displacement": "instrument_geometry",
+    "scale_reversal": "instrument_geometry",
+    "metadata_gt_mismatch": "instrument_geometry",
+    "unit_label_substitution": "semantic_labels",
+    "missing_label": "semantic_labels",
+    "warning_indicator_color_change": "indicator_state",
+    "low_contrast": "visual_quality",
+    "occlusion": "visual_quality",
+    "perspective_distortion": "perspective_layout",
+    "distractor_needle": "adversarial_ambiguity",
+}
+
+MUTATION_TYPES = list(PERTURBATION_FAMILIES.keys())
 
 
 class MutationRecord(BaseModel):
     sample_id: str
     mutation_type: str
+    family: str = "clean"
+    severity: str = "clean"
+    seed: int = 42
     expected_passed: bool
     actual_passed: bool
+    ocr_status: str = "PASS"
     detected: bool
     rejection_reasons: list[str] = Field(default_factory=list)
 
@@ -41,22 +67,13 @@ class MutationSuiteReport(BaseModel):
     detection_rate: float
     precision: float
     recall: float
+    f1_score: float = 0.0
+    needs_review_count: int = 0
+    needs_review_rate: float = 0.0
     by_mutation_type: dict[str, MutationTypeSummary] = Field(default_factory=dict)
+    by_family: dict[str, MutationTypeSummary] = Field(default_factory=dict)
+    by_severity: dict[str, MutationTypeSummary] = Field(default_factory=dict)
     records: list[MutationRecord] = Field(default_factory=list)
-
-
-MUTATION_TYPES = [
-    "needle_displacement",
-    "scale_reversal",
-    "unit_label_substitution",
-    "warning_indicator_color_change",
-    "missing_label",
-    "low_contrast",
-    "perspective_distortion",
-    "distractor_needle",
-    "occlusion",
-    "metadata_gt_mismatch",
-]
 
 
 def apply_visual_mutation(
@@ -64,22 +81,25 @@ def apply_visual_mutation(
     image_path: Path,
     scene: PanelSceneGraph,
     out_image_path: Path,
+    severity: SeverityLevel = "severe",
+    seed: int = 42,
 ) -> PanelSceneGraph:
-    """Apply a controlled visual or metadata mutation and return the mutated scene copy."""
+    """Apply a controlled visual or metadata perturbation and return the perturbed scene."""
     arr = cv2.imread(str(image_path), cv2.IMREAD_COLOR)
     mut_scene = scene.model_copy(deep=True)
     g0 = mut_scene.gauges[0]
     cx, cy = g0.center
     r = g0.radius
+    rng = np.random.default_rng(seed)
 
     if mutation_type == "needle_displacement":
+        delta_deg = {"mild": 12.0, "moderate": 28.0, "severe": 50.0}[severity]
         cv2.circle(arr, (cx, cy), int(r * 0.72), (244, 246, 248), -1)
-        fake_ang = np.radians(g0.needle_angle_deg + 50.0)
+        fake_ang = np.radians(g0.needle_angle_deg + delta_deg)
         tip = (int(cx + r * 0.70 * np.cos(fake_ang)), int(cy + r * 0.70 * np.sin(fake_ang)))
         cv2.line(arr, (cx, cy), tip, (38, 38, 215), 5)
 
     elif mutation_type == "scale_reversal":
-        # Flip reversed flag in metadata without re-rendering image
         g0.is_reversed = not g0.is_reversed
         g0.needle_angle_deg = (
             (g0.start_angle_deg + g0.sweep_angle_deg)
@@ -87,7 +107,8 @@ def apply_visual_mutation(
         )
 
     elif mutation_type == "unit_label_substitution":
-        g0.unit = "kPa" if g0.unit != "kPa" else "bar"
+        alt_units = [u for u in ("PSI", "bar", "kPa", "°C", "°F") if u != g0.unit]
+        g0.unit = str(rng.choice(alt_units))
 
     elif mutation_type == "warning_indicator_color_change":
         w0 = mut_scene.warnings[0]
@@ -101,29 +122,43 @@ def apply_visual_mutation(
         cv2.rectangle(arr, (cx - r + 10, cy + r + 8), (cx + r - 10, cy + r + 34), (20, 24, 30), -1)
 
     elif mutation_type == "low_contrast":
-        arr = np.full_like(arr, 128)
+        alpha = {"mild": 0.45, "moderate": 0.25, "severe": 0.0}[severity]
+        arr = np.clip(128.0 + alpha * (arr.astype(np.float32) - 128.0), 0, 255).astype(np.uint8)
 
     elif mutation_type == "perspective_distortion":
         h, w = arr.shape[:2]
+        inset = {"mild": 0.08, "moderate": 0.15, "severe": 0.25}[severity]
         src = np.float32([[0, 0], [w, 0], [w, h], [0, h]])
-        dst = np.float32([[w * 0.25, h * 0.25], [w * 0.75, h * 0.2], [w * 0.7, h * 0.75], [w * 0.2, h * 0.8]])
+        dst = np.float32([
+            [w * inset, h * inset],
+            [w * (1.0 - inset), h * (inset * 0.8)],
+            [w * (1.0 - inset * 1.1), h * (1.0 - inset)],
+            [w * (inset * 0.8), h * (1.0 - inset * 0.8)],
+        ])
         mat = cv2.getPerspectiveTransform(src, dst)
         arr = cv2.warpPerspective(arr, mat, (w, h), borderValue=(22, 26, 32))
         mut_scene.distortion.perspective_matrix = [[float(v) for v in row] for row in mat]
 
     elif mutation_type == "distractor_needle":
-        # Erase declared distractor or inject an un-declared distractor / erase primary
         if g0.distractor_angle_deg is not None:
             cv2.circle(arr, (cx, cy), int(r * 0.65), (244, 246, 248), -1)
         else:
             g0.distractor_angle_deg = (g0.needle_angle_deg + 75.0) % 360.0
 
     elif mutation_type == "occlusion":
-        cv2.rectangle(arr, (cx - int(r * 0.65), cy - int(r * 0.65)), (cx + int(r * 0.65), cy + int(r * 0.65)), (15, 15, 15), -1)
+        frac = {"mild": 0.35, "moderate": 0.50, "severe": 0.65}[severity]
+        cv2.rectangle(
+            arr,
+            (cx - int(r * frac), cy - int(r * frac)),
+            (cx + int(r * frac), cy + int(r * frac)),
+            (15, 15, 15),
+            -1,
+        )
 
     elif mutation_type == "metadata_gt_mismatch":
-        g0.needle_angle_deg = (g0.needle_angle_deg + 40.0) % 360.0
-        g0.true_value = round(g0.true_value + 50.0, 2)
+        shift = {"mild": 15.0, "moderate": 28.0, "severe": 40.0}[severity]
+        g0.needle_angle_deg = (g0.needle_angle_deg + shift) % 360.0
+        g0.true_value = round(g0.true_value + shift, 2)
 
     else:
         raise ValueError(f"Unknown mutation_type: {mutation_type}")
@@ -133,18 +168,30 @@ def apply_visual_mutation(
     return mut_scene
 
 
+def _summarize(flags_by_key: dict[str, list[bool]]) -> dict[str, MutationTypeSummary]:
+    return {
+        key: MutationTypeSummary(
+            total=len(flags),
+            detected=sum(1 for f in flags if f),
+            missed=sum(1 for f in flags if not f),
+            detection_rate=round(sum(1 for f in flags if f) / len(flags), 4),
+        )
+        for key, flags in flags_by_key.items()
+    }
+
+
 def run_visual_mutation_suite(
     work_dir: Path,
     validator: VisualValidator | None = None,
+    severities: tuple[SeverityLevel, ...] = ("severe",),
 ) -> MutationSuiteReport:
-    """Run clean panels + all 10 visual mutation types and compute precision/recall/FAR/FRR."""
+    """Run paired clean panels + controlled visual perturbations and compute reliability metrics."""
     val = validator or VisualValidator()
     pgen = IndustrialPanelGenerator()
     store = ArtifactStore(work_dir / "batches")
 
     records: list[MutationRecord] = []
 
-    # 1. Clean baseline panels across all 4 difficulty levels
     clean_configs = [
         ("clean_easy", PanelConfig(seed=401, difficulty=DifficultyLevel.EASY)),
         ("clean_med", PanelConfig(seed=402, difficulty=DifficultyLevel.MEDIUM)),
@@ -161,32 +208,46 @@ def run_visual_mutation_suite(
             MutationRecord(
                 sample_id=sid,
                 mutation_type="clean",
+                family="clean",
+                severity="clean",
+                seed=cfg.seed,
                 expected_passed=True,
                 actual_passed=rep.passed,
+                ocr_status=rep.ocr_status.value if isinstance(rep.ocr_status, OCRStatus) else str(rep.ocr_status),
                 detected=rep.passed,
                 rejection_reasons=rep.rejection_reasons,
             )
         )
 
-    # 2. Apply all 10 visual mutations on the clean easy & adversarial panels
     by_type: dict[str, list[bool]] = defaultdict(list)
+    by_family: dict[str, list[bool]] = defaultdict(list)
+    by_severity: dict[str, list[bool]] = defaultdict(list)
+
     base_sid, base_ip, base_sc = clean_paths[0]
-    for mtype in MUTATION_TYPES:
-        out_ip = work_dir / "mutated" / f"{base_sid}_{mtype}.png"
-        mut_sc = apply_visual_mutation(mtype, base_ip, base_sc, out_ip)
-        rep = val.verify(out_ip, mut_sc)
-        detected = not rep.passed
-        by_type[mtype].append(detected)
-        records.append(
-            MutationRecord(
-                sample_id=f"{base_sid}_{mtype}",
-                mutation_type=mtype,
-                expected_passed=False,
-                actual_passed=rep.passed,
-                detected=detected,
-                rejection_reasons=rep.rejection_reasons,
+    for sev in severities:
+        for idx, mtype in enumerate(MUTATION_TYPES):
+            fam = PERTURBATION_FAMILIES[mtype]
+            out_ip = work_dir / "mutated" / f"{base_sid}_{mtype}_{sev}.png"
+            mut_sc = apply_visual_mutation(mtype, base_ip, base_sc, out_ip, severity=sev, seed=401 + idx)
+            rep = val.verify(out_ip, mut_sc)
+            detected = not rep.passed
+            by_type[mtype].append(detected)
+            by_family[fam].append(detected)
+            by_severity[sev].append(detected)
+            records.append(
+                MutationRecord(
+                    sample_id=f"{base_sid}_{mtype}_{sev}",
+                    mutation_type=mtype,
+                    family=fam,
+                    severity=sev,
+                    seed=401 + idx,
+                    expected_passed=False,
+                    actual_passed=rep.passed,
+                    ocr_status=rep.ocr_status.value if isinstance(rep.ocr_status, OCRStatus) else str(rep.ocr_status),
+                    detected=detected,
+                    rejection_reasons=rep.rejection_reasons,
+                )
             )
-        )
 
     clean_recs = [r for r in records if r.mutation_type == "clean"]
     mut_recs = [r for r in records if r.mutation_type != "clean"]
@@ -202,19 +263,12 @@ def run_visual_mutation_suite(
     far = round(missed_mut / total_mut, 4) if total_mut else 0.0
     det_rate = round(detected_mut / total_mut, 4) if total_mut else 0.0
 
-    # Positive class = "invalid/mutated": TP=detected_mut, FP=false_rej, FN=missed_mut
     precision = round(detected_mut / (detected_mut + false_rej), 4) if (detected_mut + false_rej) else 0.0
     recall = det_rate
+    f1 = round(2 * precision * recall / (precision + recall), 4) if (precision + recall) else 0.0
 
-    summaries = {
-        mtype: MutationTypeSummary(
-            total=len(flags),
-            detected=sum(1 for f in flags if f),
-            missed=sum(1 for f in flags if not f),
-            detection_rate=round(sum(1 for f in flags if f) / len(flags), 4),
-        )
-        for mtype, flags in by_type.items()
-    }
+    needs_review_count = sum(1 for r in records if r.ocr_status == OCRStatus.NEEDS_REVIEW.value)
+    needs_review_rate = round(needs_review_count / len(records), 4) if records else 0.0
 
     return MutationSuiteReport(
         clean_total=clean_total,
@@ -229,6 +283,11 @@ def run_visual_mutation_suite(
         detection_rate=det_rate,
         precision=precision,
         recall=recall,
-        by_mutation_type=summaries,
+        f1_score=f1,
+        needs_review_count=needs_review_count,
+        needs_review_rate=needs_review_rate,
+        by_mutation_type=_summarize(by_type),
+        by_family=_summarize(by_family),
+        by_severity=_summarize(by_severity),
         records=records,
     )

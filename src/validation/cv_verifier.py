@@ -11,6 +11,7 @@ from src.core.schemas import (
     BoundingBox,
     GaugeCVMeasurement,
     LEDCVMeasurement,
+    OCRStatus,
     PanelSceneGraph,
     StatusLEDSpec,
     ValidationCheck,
@@ -20,6 +21,7 @@ from src.core.schemas import (
 )
 from src.factory.primitives import value_to_angle_deg
 from src.factory.question_engine import angle_to_value
+from src.validation.ocr_verifier import UnitLabelOCRVerifier
 
 
 def _circular_angle_diff_deg(a: float, b: float) -> float:
@@ -101,6 +103,7 @@ class VisualValidator:
 
     def __init__(self, config: Optional[ValidationConfig] = None) -> None:
         self.config = config or ValidationConfig()
+        self.ocr_verifier = UnitLabelOCRVerifier()
 
     def _check_geometry_and_collisions(
         self, scene: PanelSceneGraph, img_w: int, img_h: int
@@ -487,9 +490,28 @@ class VisualValidator:
             )
 
         gauge_measurements = [self._measure_gauge(canonical_bgr, g) for g in scene.gauges]
+        ocr_measurements = [self.ocr_verifier.verify_gauge_unit(canonical_bgr, g) for g in scene.gauges]
         led_measurements = [self._measure_led(canonical_bgr, l) for l in scene.leds]
         display_checks = self._measure_displays(canonical_bgr, scene)
         warning_measurements = self._measure_warnings(canonical_bgr, scene)
+
+        for om in ocr_measurements:
+            checks.append(
+                ValidationCheck(
+                    name=f"gauge_{om.gauge_id}_unit_ocr",
+                    passed=(om.status != OCRStatus.FAIL),
+                    measured=f"{om.detected_unit or 'none'} ({om.confidence:.2f})",
+                    expected=om.expected_unit,
+                    details=f"Gauge {om.gauge_id} OCR {om.status.value}: {om.reason}",
+                )
+            )
+
+        if any(om.status == OCRStatus.FAIL for om in ocr_measurements):
+            overall_ocr_status = OCRStatus.FAIL
+        elif any(om.status == OCRStatus.NEEDS_REVIEW for om in ocr_measurements):
+            overall_ocr_status = OCRStatus.NEEDS_REVIEW
+        else:
+            overall_ocr_status = OCRStatus.PASS
 
         checks.extend(display_checks)
 
@@ -541,7 +563,9 @@ class VisualValidator:
             sharpness_score=sharpness_score,
             max_needle_angle_error_deg=max_ang_err,
             max_value_error=max_val_err,
+            ocr_status=overall_ocr_status,
             gauge_measurements=gauge_measurements,
+            ocr_measurements=ocr_measurements,
             led_measurements=led_measurements,
             warning_measurements=warning_measurements,
             checks=checks,
