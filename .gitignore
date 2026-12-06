@@ -3,6 +3,8 @@ __pycache__/
 *.py[cod]
 *$py.class
 .venv/
+.venv_harbor/
+upstream/click/
 venv/
 .pytest_cache/
 dist/

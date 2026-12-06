@@ -1,0 +1,32 @@
+{
+  "selected_repository": "pallets/click",
+  "url": "https://github.com/pallets/click.git",
+  "branch": "main",
+  "baseline_commit_sha": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+  "short_sha": "08b803c",
+  "license": "BSD-3-Clause",
+  "clone_path": "upstream/click",
+  "evaluated_candidates": [
+    {
+      "repository": "pallets/click",
+      "language": "Python",
+      "license": "BSD-3-Clause",
+      "selected": true,
+      "rationale": "Native Python 3.11+ ecosystem alignment with IndustrialVisionBench backend, OpenCV validator, and Harbor task verification scripts."
+    },
+    {
+      "repository": "colinhacks/zod",
+      "language": "TypeScript",
+      "license": "MIT",
+      "selected": false,
+      "rationale": "TypeScript/Node ecosystem; less cohesive with Python-based OpenCV/Pillow visual task factory."
+    },
+    {
+      "repository": "open-source-parsers/jsoncpp",
+      "language": "C++",
+      "license": "MIT / Public Domain",
+      "selected": false,
+      "rationale": "C++/CMake build system; unnecessary native build overhead for visual reasoning task containers."
+    }
+  ]
+}

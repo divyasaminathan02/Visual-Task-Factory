@@ -33,6 +33,7 @@ IndustrialVisionBench solves these gaps with **seeded, pixel-verified, adversari
 - **Controlled Minimal Pairs:** Paired panels isolating a single gauge's numeric reading or safety-zone shift while holding layout, lighting, and distortions constant.
 - **Strict Ground-Truth Isolation:** `BaseVLMClient.predict(image_path, prompt)` receives only the PNG and question string; public API/UI endpoints strip `ground_truth`, `tolerance`, and `evidence`.
 - **Visual Perturbation & Validator Reliability Suite:** Quantitative precision/recall/F1/FAR/FRR auditing of the validator itself across 6 defect families and 3 severities.
+- **Harbor v0.25.0 Visual Task Factory (`src/harbor_factory/`):** Converts CV-validated tasks into standardized Harbor `0.25.0` (`schema_version = "1.4"`) task packages (`task.toml`, `instruction.md`, `environment/`, `solution/solve.sh`, `tests/test.sh`, `tests/test_outputs.py`) linked to designated upstream baseline **`pallets/click`** (`08b803cf32ceb2ae6a772c62d5da42757a897d44`).
 - **Full-Stack Platform:** FastAPI backend + React/Tailwind/Plotly dashboard + one-click reproducible export bundles.
 
 ---
@@ -157,6 +158,7 @@ flowchart TB
 - `POST /api/v1/evaluations` & `GET /api/v1/evaluations/{run_id}/metrics` — Launch resumable evaluations and retrieve stratified metrics.
 - `GET /api/v1/evaluations/compare` — Side-by-side multi-model comparison.
 - `GET /api/v1/validation/mutation-metrics` — Visual perturbation & validator reliability report.
+- `GET /api/v1/harbor/status` & `POST /api/v1/harbor/generate` — Harbor `0.25.0` task-package validation status, `pallets/click` baseline provenance, and package generation.
 - `POST /api/v1/batches/{batch_id}/export` — Generate self-contained JSONL/CSV/PNG export bundles.
 
 ---
@@ -195,7 +197,7 @@ Set keys in your OS environment or `.env` (never commit `.env` or real keys):
 ## 10. Testing, CI & Reproducibility
 
 ```powershell
-# Backend (64 tests)
+# Backend (68 tests)
 .\.venv\Scripts\python.exe -m pytest
 
 # Frontend (3 tests + production build)
@@ -222,13 +224,15 @@ npm run build
 
 ---
 
-## 12. Team Members
+## 12. Team Members — BytesBlaze
 
 **Innodata Frontier AI Hackathon 2026 — Track 2: Visual Task Factory**
 - **Rudhrashini M S** — Team Leader
 - **Namisha D**
 - **Dhanwanth DJ**
 - **Sri Divya Dharshini V S**
+
+See [HARBOR_INTEGRATION.md](docs/HARBOR_INTEGRATION.md) for Harbor `0.25.0` task architecture and `pallets/click` (`08b803c`) baseline provenance.
 
 ---
 

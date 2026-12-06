@@ -41,6 +41,7 @@ export const apiClient = {
   getHealth: () => request("/api/v1/health"),
   getSystemStatus: () => request("/api/v1/system/status"),
   getValidationMutationMetrics: () => request("/api/v1/validation/mutation-metrics"),
+  getHarborStatus: () => request("/api/v1/harbor/status"),
 
   listBatches: (limit = 50, offset = 0) =>
     request(`/api/v1/batches?limit=${limit}&offset=${offset}`),

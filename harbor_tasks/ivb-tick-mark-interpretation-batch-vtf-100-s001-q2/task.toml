@@ -1,0 +1,44 @@
+schema_version = "1.4"
+artifacts = []
+
+[task]
+name = "bytesblaze/ivb-tick-mark-interpretation-batch-vtf-100-s001-q2"
+version = "1.0.0"
+description = "IndustrialVisionBench tick_mark_interpretation (easy) visual reasoning task."
+keywords = ["visual-reasoning", "industrial-panel", "tick_mark_interpretation", "easy"]
+
+[[task.authors]]
+name = "BytesBlaze"
+
+[metadata]
+source_batch_id = "batch_vtf_100"
+source_task_id = "batch_vtf_100_s001_q2"
+source_scene_id = "batch_vtf_100_s001"
+category = "tick_mark_interpretation"
+difficulty = "easy"
+trap_type = "none"
+seed = 2000
+image_sha256 = "ebffa142107d90d0978145fc2f0559818aad202e1aacfb407fdfef3491f33fd5"
+harbor_version = "0.25.0"
+upstream_repo = "https://github.com/pallets/click.git"
+upstream_baseline_sha = "08b803cf32ceb2ae6a772c62d5da42757a897d44"
+
+[verifier]
+timeout_sec = 300.0
+environment_mode = "separate"
+collect = []
+
+[verifier.env]
+
+[agent]
+timeout_sec = 300.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 300.0
+os = "linux"
+mcp_servers = []
+
+[environment.env]
+
+[solution.env]

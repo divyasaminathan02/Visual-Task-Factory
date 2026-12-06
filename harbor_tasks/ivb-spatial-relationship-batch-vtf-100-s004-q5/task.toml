@@ -1,0 +1,44 @@
+schema_version = "1.4"
+artifacts = []
+
+[task]
+name = "bytesblaze/ivb-spatial-relationship-batch-vtf-100-s004-q5"
+version = "1.0.0"
+description = "IndustrialVisionBench spatial_relationship (easy) visual reasoning task."
+keywords = ["visual-reasoning", "industrial-panel", "spatial_relationship", "easy"]
+
+[[task.authors]]
+name = "BytesBlaze"
+
+[metadata]
+source_batch_id = "batch_vtf_100"
+source_task_id = "batch_vtf_100_s004_q5"
+source_scene_id = "batch_vtf_100_s004"
+category = "spatial_relationship"
+difficulty = "easy"
+trap_type = "none"
+seed = 2003
+image_sha256 = "11b00c026f82e4503bd53badc28b592a793009bcda8109d9cb98e6306fd42389"
+harbor_version = "0.25.0"
+upstream_repo = "https://github.com/pallets/click.git"
+upstream_baseline_sha = "08b803cf32ceb2ae6a772c62d5da42757a897d44"
+
+[verifier]
+timeout_sec = 300.0
+environment_mode = "separate"
+collect = []
+
+[verifier.env]
+
+[agent]
+timeout_sec = 300.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 300.0
+os = "linux"
+mcp_servers = []
+
+[environment.env]
+
+[solution.env]

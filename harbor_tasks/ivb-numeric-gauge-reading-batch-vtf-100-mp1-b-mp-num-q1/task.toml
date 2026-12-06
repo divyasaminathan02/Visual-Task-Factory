@@ -1,0 +1,44 @@
+schema_version = "1.4"
+artifacts = []
+
+[task]
+name = "bytesblaze/ivb-numeric-gauge-reading-batch-vtf-100-mp1-b-mp-num-q1"
+version = "1.0.0"
+description = "IndustrialVisionBench numeric_gauge_reading (medium) visual reasoning task."
+keywords = ["visual-reasoning", "industrial-panel", "numeric_gauge_reading", "medium"]
+
+[[task.authors]]
+name = "BytesBlaze"
+
+[metadata]
+source_batch_id = "batch_vtf_100"
+source_task_id = "batch_vtf_100_mp1_b_mp_num_q1"
+source_scene_id = "batch_vtf_100_mp1_b"
+category = "numeric_gauge_reading"
+difficulty = "medium"
+trap_type = "none"
+seed = 3000
+image_sha256 = "927c28be080479236991223903196a4383d171612675d3feea48da78ca3b5616"
+harbor_version = "0.25.0"
+upstream_repo = "https://github.com/pallets/click.git"
+upstream_baseline_sha = "08b803cf32ceb2ae6a772c62d5da42757a897d44"
+
+[verifier]
+timeout_sec = 300.0
+environment_mode = "separate"
+collect = []
+
+[verifier.env]
+
+[agent]
+timeout_sec = 300.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 300.0
+os = "linux"
+mcp_servers = []
+
+[environment.env]
+
+[solution.env]

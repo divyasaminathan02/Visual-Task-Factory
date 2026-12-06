@@ -1,0 +1,44 @@
+schema_version = "1.4"
+artifacts = []
+
+[task]
+name = "bytesblaze/ivb-warning-indicator-detection-batch-vtf-100-s003-q4"
+version = "1.0.0"
+description = "IndustrialVisionBench warning_indicator_detection (easy) visual reasoning task."
+keywords = ["visual-reasoning", "industrial-panel", "warning_indicator_detection", "easy"]
+
+[[task.authors]]
+name = "BytesBlaze"
+
+[metadata]
+source_batch_id = "batch_vtf_100"
+source_task_id = "batch_vtf_100_s003_q4"
+source_scene_id = "batch_vtf_100_s003"
+category = "warning_indicator_detection"
+difficulty = "easy"
+trap_type = "none"
+seed = 2002
+image_sha256 = "be0f120d8549564422fb62fd0be5f80dc963046d3ee54c19230442cda13c3e84"
+harbor_version = "0.25.0"
+upstream_repo = "https://github.com/pallets/click.git"
+upstream_baseline_sha = "08b803cf32ceb2ae6a772c62d5da42757a897d44"
+
+[verifier]
+timeout_sec = 300.0
+environment_mode = "separate"
+collect = []
+
+[verifier.env]
+
+[agent]
+timeout_sec = 300.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 300.0
+os = "linux"
+mcp_servers = []
+
+[environment.env]
+
+[solution.env]

@@ -1,0 +1,44 @@
+schema_version = "1.4"
+artifacts = []
+
+[task]
+name = "bytesblaze/ivb-threshold-safety-zone-batch-vtf-100-mp2-b-mp-q1"
+version = "1.0.0"
+description = "IndustrialVisionBench threshold_safety_zone (medium) visual reasoning task."
+keywords = ["visual-reasoning", "industrial-panel", "threshold_safety_zone", "medium"]
+
+[[task.authors]]
+name = "BytesBlaze"
+
+[metadata]
+source_batch_id = "batch_vtf_100"
+source_task_id = "batch_vtf_100_mp2_b_mp_q1"
+source_scene_id = "batch_vtf_100_mp2_b"
+category = "threshold_safety_zone"
+difficulty = "medium"
+trap_type = "none"
+seed = 3001
+image_sha256 = "f198a8e8f60ac6333b33c4c6ad0178d7d8cb866f165251130de48694bc9007cb"
+harbor_version = "0.25.0"
+upstream_repo = "https://github.com/pallets/click.git"
+upstream_baseline_sha = "08b803cf32ceb2ae6a772c62d5da42757a897d44"
+
+[verifier]
+timeout_sec = 300.0
+environment_mode = "separate"
+collect = []
+
+[verifier.env]
+
+[agent]
+timeout_sec = 300.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 300.0
+os = "linux"
+mcp_servers = []
+
+[environment.env]
+
+[solution.env]

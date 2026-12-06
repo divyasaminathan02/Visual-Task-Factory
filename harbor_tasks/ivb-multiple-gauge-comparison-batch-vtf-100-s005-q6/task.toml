@@ -1,0 +1,44 @@
+schema_version = "1.4"
+artifacts = []
+
+[task]
+name = "bytesblaze/ivb-multiple-gauge-comparison-batch-vtf-100-s005-q6"
+version = "1.0.0"
+description = "IndustrialVisionBench multiple_gauge_comparison (easy) visual reasoning task."
+keywords = ["visual-reasoning", "industrial-panel", "multiple_gauge_comparison", "easy"]
+
+[[task.authors]]
+name = "BytesBlaze"
+
+[metadata]
+source_batch_id = "batch_vtf_100"
+source_task_id = "batch_vtf_100_s005_q6"
+source_scene_id = "batch_vtf_100_s005"
+category = "multiple_gauge_comparison"
+difficulty = "easy"
+trap_type = "none"
+seed = 2004
+image_sha256 = "73d6b9b1b89075bbed8e52979bab258af4a88c33499cdccf9a04fb11cca40a7f"
+harbor_version = "0.25.0"
+upstream_repo = "https://github.com/pallets/click.git"
+upstream_baseline_sha = "08b803cf32ceb2ae6a772c62d5da42757a897d44"
+
+[verifier]
+timeout_sec = 300.0
+environment_mode = "separate"
+collect = []
+
+[verifier.env]
+
+[agent]
+timeout_sec = 300.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 300.0
+os = "linux"
+mcp_servers = []
+
+[environment.env]
+
+[solution.env]

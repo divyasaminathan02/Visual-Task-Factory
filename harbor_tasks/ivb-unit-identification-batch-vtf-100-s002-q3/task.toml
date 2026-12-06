@@ -1,0 +1,44 @@
+schema_version = "1.4"
+artifacts = []
+
+[task]
+name = "bytesblaze/ivb-unit-identification-batch-vtf-100-s002-q3"
+version = "1.0.0"
+description = "IndustrialVisionBench unit_identification (easy) visual reasoning task."
+keywords = ["visual-reasoning", "industrial-panel", "unit_identification", "easy"]
+
+[[task.authors]]
+name = "BytesBlaze"
+
+[metadata]
+source_batch_id = "batch_vtf_100"
+source_task_id = "batch_vtf_100_s002_q3"
+source_scene_id = "batch_vtf_100_s002"
+category = "unit_identification"
+difficulty = "easy"
+trap_type = "none"
+seed = 2001
+image_sha256 = "70bbc0606d97484cf249a360579c4163161e5f8766a0f4cfa7a3c74f0d8415e1"
+harbor_version = "0.25.0"
+upstream_repo = "https://github.com/pallets/click.git"
+upstream_baseline_sha = "08b803cf32ceb2ae6a772c62d5da42757a897d44"
+
+[verifier]
+timeout_sec = 300.0
+environment_mode = "separate"
+collect = []
+
+[verifier.env]
+
+[agent]
+timeout_sec = 300.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 300.0
+os = "linux"
+mcp_servers = []
+
+[environment.env]
+
+[solution.env]

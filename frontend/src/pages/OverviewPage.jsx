@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, LoadingState } from "../components/StateBanner"
 export default function OverviewPage({ onNavigate, onSelectBatch, onSelectRun }) {
   const [statusData, setStatusData] = useState(null);
   const [mutMetrics, setMutMetrics] = useState(null);
+  const [harborStatus, setHarborStatus] = useState(null);
   const [batches, setBatches] = useState([]);
   const [runs, setRuns] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -16,16 +17,18 @@ export default function OverviewPage({ onNavigate, onSelectBatch, onSelectRun })
     setLoading(true);
     setError(null);
     try {
-      const [sys, bRes, rRes, mRes] = await Promise.all([
+      const [sys, bRes, rRes, mRes, hRes] = await Promise.all([
         apiClient.getSystemStatus(),
         apiClient.listBatches(5, 0),
         apiClient.listEvalRuns(null, 5, 0),
         apiClient.getValidationMutationMetrics().catch(() => null),
+        apiClient.getHarborStatus().catch(() => null),
       ]);
       setStatusData(sys);
       setBatches(bRes.items || []);
       setRuns(rRes.items || []);
       setMutMetrics(mRes);
+      setHarborStatus(hRes);
     } catch (err) {
       setError(err.message || "Failed to load overview metrics");
     } finally {
@@ -58,6 +61,52 @@ export default function OverviewPage({ onNavigate, onSelectBatch, onSelectRun })
         <StatCard label="Evaluation Runs" value={counts.eval_runs ?? "—"} />
         <StatCard label="Total Predictions" value={counts.predictions ?? "—"} />
       </div>
+
+      {harborStatus && (
+        <div className="bg-charcoal-800 border border-charcoal-700 rounded-xl p-4 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-gray-200">
+              Harbor v{harborStatus.harbor_version} Track 2 Task Factory & Upstream Baseline
+            </h3>
+            <span className="text-xs font-mono text-gray-400">
+              {harborStatus.upstream_repository} @{" "}
+              {harborStatus.upstream_baseline_sha
+                ? harborStatus.upstream_baseline_sha.slice(0, 12)
+                : "N/A"}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
+            <div className="bg-charcoal-900 p-3 rounded-lg border border-charcoal-700">
+              <span className="text-gray-400 block">Harbor Packages</span>
+              <span className="text-lg text-amber-400 font-semibold">
+                {harborStatus.passed_packages}/{harborStatus.total_packages}
+              </span>
+            </div>
+            <div className="bg-charcoal-900 p-3 rounded-lg border border-charcoal-700">
+              <span className="text-gray-400 block">Oracle Pass</span>
+              <span className="text-lg text-emerald-400 font-semibold">
+                {harborStatus.oracle_pass_count}/{harborStatus.total_packages}
+              </span>
+            </div>
+            <div className="bg-charcoal-900 p-3 rounded-lg border border-charcoal-700">
+              <span className="text-gray-400 block">Negative Reject</span>
+              <span className="text-lg text-emerald-400 font-semibold">
+                {harborStatus.negative_reject_count}/{harborStatus.total_packages}
+              </span>
+            </div>
+            <div className="bg-charcoal-900 p-3 rounded-lg border border-charcoal-700">
+              <span className="text-gray-400 block">Docker Daemon</span>
+              <span
+                className={`text-sm font-semibold ${
+                  harborStatus.docker_daemon_available ? "text-emerald-400" : "text-amber-400"
+                }`}
+              >
+                {harborStatus.docker_daemon_available ? "Running" : "Stopped / Blocked"}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {mutMetrics && (
         <div className="bg-charcoal-800 border border-charcoal-700 rounded-xl p-4 space-y-3">

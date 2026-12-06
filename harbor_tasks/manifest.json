@@ -1,0 +1,122 @@
+{
+  "harbor_version": "0.25.0",
+  "schema_version": "1.4",
+  "upstream_repository": "pallets/click",
+  "upstream_url": "https://github.com/pallets/click.git",
+  "upstream_baseline_sha": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+  "source_batch_id": "batch_vtf_100",
+  "total_packages": 8,
+  "category_distribution": {
+    "numeric_gauge_reading": 1,
+    "tick_mark_interpretation": 1,
+    "unit_identification": 1,
+    "warning_indicator_detection": 1,
+    "spatial_relationship": 1,
+    "multiple_gauge_comparison": 1,
+    "threshold_safety_zone": 1,
+    "adversarial_trap_interpretation": 1
+  },
+  "difficulty_distribution": {
+    "medium": 2,
+    "easy": 5,
+    "hard": 1
+  },
+  "tasks": [
+    {
+      "harbor_task_id": "bytesblaze/ivb-numeric-gauge-reading-batch-vtf-100-mp1-b-mp-num-q1",
+      "package_dir": "ivb-numeric-gauge-reading-batch-vtf-100-mp1-b-mp-num-q1",
+      "source_batch_id": "batch_vtf_100",
+      "source_task_id": "batch_vtf_100_mp1_b_mp_num_q1",
+      "source_scene_id": "batch_vtf_100_mp1_b",
+      "category": "numeric_gauge_reading",
+      "difficulty": "medium",
+      "trap_type": "none",
+      "seed": 3000,
+      "image_sha256": "927c28be080479236991223903196a4383d171612675d3feea48da78ca3b5616"
+    },
+    {
+      "harbor_task_id": "bytesblaze/ivb-tick-mark-interpretation-batch-vtf-100-s001-q2",
+      "package_dir": "ivb-tick-mark-interpretation-batch-vtf-100-s001-q2",
+      "source_batch_id": "batch_vtf_100",
+      "source_task_id": "batch_vtf_100_s001_q2",
+      "source_scene_id": "batch_vtf_100_s001",
+      "category": "tick_mark_interpretation",
+      "difficulty": "easy",
+      "trap_type": "none",
+      "seed": 2000,
+      "image_sha256": "ebffa142107d90d0978145fc2f0559818aad202e1aacfb407fdfef3491f33fd5"
+    },
+    {
+      "harbor_task_id": "bytesblaze/ivb-unit-identification-batch-vtf-100-s002-q3",
+      "package_dir": "ivb-unit-identification-batch-vtf-100-s002-q3",
+      "source_batch_id": "batch_vtf_100",
+      "source_task_id": "batch_vtf_100_s002_q3",
+      "source_scene_id": "batch_vtf_100_s002",
+      "category": "unit_identification",
+      "difficulty": "easy",
+      "trap_type": "none",
+      "seed": 2001,
+      "image_sha256": "70bbc0606d97484cf249a360579c4163161e5f8766a0f4cfa7a3c74f0d8415e1"
+    },
+    {
+      "harbor_task_id": "bytesblaze/ivb-warning-indicator-detection-batch-vtf-100-s003-q4",
+      "package_dir": "ivb-warning-indicator-detection-batch-vtf-100-s003-q4",
+      "source_batch_id": "batch_vtf_100",
+      "source_task_id": "batch_vtf_100_s003_q4",
+      "source_scene_id": "batch_vtf_100_s003",
+      "category": "warning_indicator_detection",
+      "difficulty": "easy",
+      "trap_type": "none",
+      "seed": 2002,
+      "image_sha256": "be0f120d8549564422fb62fd0be5f80dc963046d3ee54c19230442cda13c3e84"
+    },
+    {
+      "harbor_task_id": "bytesblaze/ivb-spatial-relationship-batch-vtf-100-s004-q5",
+      "package_dir": "ivb-spatial-relationship-batch-vtf-100-s004-q5",
+      "source_batch_id": "batch_vtf_100",
+      "source_task_id": "batch_vtf_100_s004_q5",
+      "source_scene_id": "batch_vtf_100_s004",
+      "category": "spatial_relationship",
+      "difficulty": "easy",
+      "trap_type": "none",
+      "seed": 2003,
+      "image_sha256": "11b00c026f82e4503bd53badc28b592a793009bcda8109d9cb98e6306fd42389"
+    },
+    {
+      "harbor_task_id": "bytesblaze/ivb-multiple-gauge-comparison-batch-vtf-100-s005-q6",
+      "package_dir": "ivb-multiple-gauge-comparison-batch-vtf-100-s005-q6",
+      "source_batch_id": "batch_vtf_100",
+      "source_task_id": "batch_vtf_100_s005_q6",
+      "source_scene_id": "batch_vtf_100_s005",
+      "category": "multiple_gauge_comparison",
+      "difficulty": "easy",
+      "trap_type": "none",
+      "seed": 2004,
+      "image_sha256": "73d6b9b1b89075bbed8e52979bab258af4a88c33499cdccf9a04fb11cca40a7f"
+    },
+    {
+      "harbor_task_id": "bytesblaze/ivb-threshold-safety-zone-batch-vtf-100-mp2-b-mp-q1",
+      "package_dir": "ivb-threshold-safety-zone-batch-vtf-100-mp2-b-mp-q1",
+      "source_batch_id": "batch_vtf_100",
+      "source_task_id": "batch_vtf_100_mp2_b_mp_q1",
+      "source_scene_id": "batch_vtf_100_mp2_b",
+      "category": "threshold_safety_zone",
+      "difficulty": "medium",
+      "trap_type": "none",
+      "seed": 3001,
+      "image_sha256": "f198a8e8f60ac6333b33c4c6ad0178d7d8cb866f165251130de48694bc9007cb"
+    },
+    {
+      "harbor_task_id": "bytesblaze/ivb-adversarial-trap-interpretation-batch-vtf-100-s052-q8",
+      "package_dir": "ivb-adversarial-trap-interpretation-batch-vtf-100-s052-q8",
+      "source_batch_id": "batch_vtf_100",
+      "source_task_id": "batch_vtf_100_s052_q8",
+      "source_scene_id": "batch_vtf_100_s052",
+      "category": "adversarial_trap_interpretation",
+      "difficulty": "hard",
+      "trap_type": "distractor_needle",
+      "seed": 2051,
+      "image_sha256": "63ecaabbc4cd77ca0cb2b688b22fb5d5202440602a9b624ec927a9d12e5de377"
+    }
+  ]
+}
