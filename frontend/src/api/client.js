@@ -40,6 +40,7 @@ async function request(path, options = {}) {
 export const apiClient = {
   getHealth: () => request("/api/v1/health"),
   getSystemStatus: () => request("/api/v1/system/status"),
+  getValidationMutationMetrics: () => request("/api/v1/validation/mutation-metrics"),
 
   listBatches: (limit = 50, offset = 0) =>
     request(`/api/v1/batches?limit=${limit}&offset=${offset}`),

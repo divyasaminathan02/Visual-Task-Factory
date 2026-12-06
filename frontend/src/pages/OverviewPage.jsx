@@ -6,6 +6,7 @@ import { EmptyState, ErrorState, LoadingState } from "../components/StateBanner"
 
 export default function OverviewPage({ onNavigate, onSelectBatch, onSelectRun }) {
   const [statusData, setStatusData] = useState(null);
+  const [mutMetrics, setMutMetrics] = useState(null);
   const [batches, setBatches] = useState([]);
   const [runs, setRuns] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -15,14 +16,16 @@ export default function OverviewPage({ onNavigate, onSelectBatch, onSelectRun })
     setLoading(true);
     setError(null);
     try {
-      const [sys, bRes, rRes] = await Promise.all([
+      const [sys, bRes, rRes, mRes] = await Promise.all([
         apiClient.getSystemStatus(),
         apiClient.listBatches(5, 0),
         apiClient.listEvalRuns(null, 5, 0),
+        apiClient.getValidationMutationMetrics().catch(() => null),
       ]);
       setStatusData(sys);
       setBatches(bRes.items || []);
       setRuns(rRes.items || []);
+      setMutMetrics(mRes);
     } catch (err) {
       setError(err.message || "Failed to load overview metrics");
     } finally {
@@ -55,6 +58,46 @@ export default function OverviewPage({ onNavigate, onSelectBatch, onSelectRun })
         <StatCard label="Evaluation Runs" value={counts.eval_runs ?? "—"} />
         <StatCard label="Total Predictions" value={counts.predictions ?? "—"} />
       </div>
+
+      {mutMetrics && (
+        <div className="bg-charcoal-800 border border-charcoal-700 rounded-xl p-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <h3 className="text-sm font-semibold text-gray-200">
+              OpenCV Validator Reliability (Visual Mutation Benchmark)
+            </h3>
+            <span className="text-xs font-mono text-gray-400">
+              {mutMetrics.detected_mutations}/{mutMetrics.total_mutations} mutations detected •{" "}
+              {mutMetrics.clean_passed}/{mutMetrics.clean_total} clean passed
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
+            <div className="bg-charcoal-900 p-3 rounded-lg border border-charcoal-700">
+              <span className="text-gray-400 block">Precision</span>
+              <span className="text-lg text-emerald-400 font-semibold">
+                {(mutMetrics.precision * 100).toFixed(1)}%
+              </span>
+            </div>
+            <div className="bg-charcoal-900 p-3 rounded-lg border border-charcoal-700">
+              <span className="text-gray-400 block">Recall / Detection</span>
+              <span className="text-lg text-amber-400 font-semibold">
+                {(mutMetrics.recall * 100).toFixed(1)}%
+              </span>
+            </div>
+            <div className="bg-charcoal-900 p-3 rounded-lg border border-charcoal-700">
+              <span className="text-gray-400 block">False Acceptance (FAR)</span>
+              <span className="text-lg text-gray-200 font-semibold">
+                {(mutMetrics.false_acceptance_rate * 100).toFixed(1)}%
+              </span>
+            </div>
+            <div className="bg-charcoal-900 p-3 rounded-lg border border-charcoal-700">
+              <span className="text-gray-400 block">False Rejection (FRR)</span>
+              <span className="text-lg text-emerald-400 font-semibold">
+                {(mutMetrics.false_rejection_rate * 100).toFixed(1)}%
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section className="bg-charcoal-800 border border-charcoal-700 rounded-xl p-4">

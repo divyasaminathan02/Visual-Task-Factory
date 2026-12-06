@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Download } from "lucide-react";
 import { apiClient } from "../api/client";
 import PlotlyChart from "../components/PlotlyChart";
 import StatusBadge from "../components/StatusBadge";
@@ -9,6 +10,7 @@ const COLORS = ["#F59E0B", "#3B82F6", "#10B981", "#EC4899", "#8B5CF6"];
 export default function ComparePage({ selectedBatchId, onSelectBatch }) {
   const [batches, setBatches] = useState([]);
   const [comparison, setComparison] = useState(null);
+  const [exportMsg, setExportMsg] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -58,22 +60,48 @@ export default function ComparePage({ selectedBatchId, onSelectBatch }) {
           </p>
         </div>
 
-        <select
-          value={selectedBatchId || ""}
-          onChange={(e) => onSelectBatch(e.target.value)}
-          aria-label="Comparison Batch"
-          className="bg-charcoal-800 border border-charcoal-700 rounded-lg px-3 py-2 text-sm text-gray-100"
-        >
-          <option value="" disabled>
-            Select batch...
-          </option>
-          {batches.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name} ({b.id})
+        <div className="flex items-center gap-2">
+          {selectedBatchId && (
+            <button
+              type="button"
+              onClick={async () => {
+                setExportMsg(null);
+                try {
+                  const res = await apiClient.exportBatch(selectedBatchId);
+                  setExportMsg(`Exported to ${res.bundle_path}`);
+                } catch (err) {
+                  setError(err.message);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-charcoal-800 hover:bg-charcoal-700 border border-charcoal-700 text-xs text-amber-400"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Export Report
+            </button>
+          )}
+          <select
+            value={selectedBatchId || ""}
+            onChange={(e) => onSelectBatch(e.target.value)}
+            aria-label="Comparison Batch"
+            className="bg-charcoal-800 border border-charcoal-700 rounded-lg px-3 py-2 text-sm text-gray-100"
+          >
+            <option value="" disabled>
+              Select batch...
             </option>
-          ))}
-        </select>
+            {batches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name} ({b.id})
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
+
+      {exportMsg && (
+        <div className="px-4 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs font-mono text-emerald-300">
+          {exportMsg}
+        </div>
+      )}
 
       {loading && <LoadingState message="Loading model comparison..." />}
       {error && <ErrorState message={error} onRetry={() => loadComparison(selectedBatchId)} />}
@@ -158,6 +186,48 @@ export default function ComparePage({ selectedBatchId, onSelectBatch }) {
               }}
               style={{ width: "100%", height: "380px" }}
             />
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="bg-charcoal-800 border border-charcoal-700 rounded-xl p-4">
+              <h3 className="text-sm font-semibold text-gray-200 mb-2">
+                Mean Latency Comparison (ms)
+              </h3>
+              <PlotlyChart
+                data={[
+                  {
+                    type: "bar",
+                    x: reports.map((r) => `${r.model_name} (${r.run_id.slice(0, 10)})`),
+                    y: reports.map((r) => +r.mean_latency_ms.toFixed(1)),
+                    marker: { color: "#3B82F6" },
+                  },
+                ]}
+                layout={{
+                  yaxis: { title: "Latency (ms)" },
+                  margin: { l: 55, r: 15, t: 20, b: 80 },
+                }}
+              />
+            </div>
+
+            <div className="bg-charcoal-800 border border-charcoal-700 rounded-xl p-4">
+              <h3 className="text-sm font-semibold text-gray-200 mb-2">
+                Total Token Usage Comparison
+              </h3>
+              <PlotlyChart
+                data={[
+                  {
+                    type: "bar",
+                    x: reports.map((r) => `${r.model_name} (${r.run_id.slice(0, 10)})`),
+                    y: reports.map((r) => r.total_tokens),
+                    marker: { color: "#10B981" },
+                  },
+                ]}
+                layout={{
+                  yaxis: { title: "Total Tokens" },
+                  margin: { l: 55, r: 15, t: 20, b: 80 },
+                }}
+              />
+            </div>
           </div>
         </>
       )}

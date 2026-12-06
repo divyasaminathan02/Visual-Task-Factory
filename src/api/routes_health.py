@@ -3,12 +3,16 @@
 from fastapi import APIRouter, Depends
 
 from src import __version__
-from src.api.dependencies import get_db
+from src.api.dependencies import get_app_config, get_db
 from src.api.schemas import HealthResponse, SystemStatusResponse
+from src.core.config import AppConfig
 from src.core.schemas import ProviderType
 from src.storage.database import DatabaseManager
+from src.validation.mutation_testing import MutationSuiteReport, run_visual_mutation_suite
 
 router = APIRouter(prefix="/api/v1", tags=["Health & System"])
+
+_CACHED_MUTATION_REPORT: MutationSuiteReport | None = None
 
 
 @router.get("/health", response_model=HealthResponse)
@@ -29,3 +33,13 @@ def system_status(db: DatabaseManager = Depends(get_db)) -> SystemStatusResponse
         counts=counts,
         supported_providers=[p.value for p in ProviderType],
     )
+
+
+@router.get("/validation/mutation-metrics", response_model=MutationSuiteReport)
+def get_validation_mutation_metrics(
+    cfg: AppConfig = Depends(get_app_config),
+) -> MutationSuiteReport:
+    global _CACHED_MUTATION_REPORT
+    if _CACHED_MUTATION_REPORT is None:
+        _CACHED_MUTATION_REPORT = run_visual_mutation_suite(cfg.data_dir / "mutation_cache")
+    return _CACHED_MUTATION_REPORT

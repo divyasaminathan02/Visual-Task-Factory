@@ -98,9 +98,10 @@ IndustrialVisionBench addresses these gaps by generating **seeded, pixel-verifie
 - **Independent Ground Truth & Ambiguity Guards:**
   - `angle_to_value(...)` independently recomputes gauge values from needle angle and scale geometry.
   - Boundary guard rejects `threshold_safety_zone` tasks within `1.5%` of zone borders; gap guard rejects near-tie comparisons (`< 2 * tolerance`); unique-label guard prevents ambiguous references.
-- **OpenCV Pixel Gates (`src/validation/cv_verifier.py`):**
+- **OpenCV Pixel Gates & Visual Mutation Testing (`src/validation/`):**
   - Primary needle angle (`<= 5.0°`) & distractor needle angle (`<= 6.5°`) via radial HSV histograms.
-  - Safety-zone arc HSV verification (`0.785r`), major-tick radial peak counting (`0.73r`), LED median HSV classification, LCD local contrast & phosphor pixel ratio, warning tile HSV readability, global Michelson contrast (`>= 0.35`), Laplacian sharpness (`>= 25.0`), and perspective quad integrity (`>= 0.70` area ratio).
+  - Safety-zone arc HSV verification (`0.785r`), major-tick radial peak counting (`0.73r`), dial occlusion ratio (`>= 0.45`), gauge label-plate presence, LED median HSV classification, LCD local contrast & phosphor pixel ratio, warning tile HSV readability, global Michelson contrast (`>= 0.35`), Laplacian sharpness (`>= 25.0`), and perspective quad integrity (`>= 0.70` area ratio).
+  - **Visual Mutation Benchmark (`src/validation/mutation_testing.py`):** Evaluated against 10 controlled visual/metadata mutations (`needle_displacement`, `scale_reversal`, `unit_label_substitution`, `warning_indicator_color_change`, `missing_label`, `low_contrast`, `perspective_distortion`, `distractor_needle`, `occlusion`, `metadata_gt_mismatch`) + 4 clean difficulty baselines: **`9 / 10` detected (`Precision = 1.00`, `Recall = 0.90`, `FRR = 0.00`, `FAR = 0.10`)**. Only `unit_label_substitution` was missed due to the absence of full text OCR.
 
 ---
 
@@ -150,11 +151,19 @@ Visual-Task-Factory/
 ├── README.md
 ├── pyproject.toml
 ├── requirements.txt
+├── .github/workflows/ci.yml        # GitHub Actions CI (Pytest + Vitest + Vite build)
 ├── docs/
+│   ├── ARCHITECTURE.md             # 5-layer system architecture
+│   ├── BASELINE_AUDIT.md           # Verified DB & artifact baseline
+│   ├── COMPETITIVE_ADVANTAGES.md   # Key differentiators for Track 2
+│   ├── DATASET_QUALITY_REPORT.md   # 315-gauge GT & prompt diversity audit
 │   ├── DEMO_SCRIPT.md              # 3-5 minute presentation & demo script
 │   ├── FINAL_STATUS.md             # Track 2 compliance & status matrix
 │   ├── HACKATHON_SUBMISSION.md     # Track 2 submission summary
-│   └── SCREENSHOT_CHECKLIST.md     # Manual screenshot checklist
+│   ├── MODEL_EVALUATION_REPORT.md  # Pilot Gemini results & 40-image stratified plan
+│   ├── SCREENSHOT_CHECKLIST.md     # Manual screenshot checklist
+│   ├── VIDEO_NARRATION.md          # Timed 3-5 minute video narration script
+│   └── VISUAL_MUTATION_REPORT.md   # 10-mutation OpenCV benchmark report
 ├── scripts/
 │   └── build_benchmark_100.py      # Reproducible 100-image benchmark & export generator
 ├── src/
@@ -224,7 +233,7 @@ Exported bundles (`data/exports/<batch_id>_export/`) include `manifest.json`, `m
 
 ### Run All Tests & Production Build
 ```powershell
-# Backend (56 tests)
+# Backend (58 tests)
 .\.venv\Scripts\python.exe -m pytest
 
 # Frontend (3 tests + production build)
@@ -233,12 +242,14 @@ npm test
 npm run build
 ```
 
+GitHub Actions CI (`.github/workflows/ci.yml`) automatically runs Pytest, Vitest, and `npm run build` on every push and pull request to `main`.
+
 ---
 
 ## 11. Screenshots & Demo
 
-- **Demo Script:** See [docs/DEMO_SCRIPT.md](file:///d:/Visual-Task-Factory/docs/DEMO_SCRIPT.md)
-- **Screenshot Checklist:** See [docs/SCREENSHOT_CHECKLIST.md](file:///d:/Visual-Task-Factory/docs/SCREENSHOT_CHECKLIST.md)
+- **Demo Script & Narration:** [docs/DEMO_SCRIPT.md](file:///d:/Visual-Task-Factory/docs/DEMO_SCRIPT.md) | [docs/VIDEO_NARRATION.md](file:///d:/Visual-Task-Factory/docs/VIDEO_NARRATION.md)
+- **Screenshot Checklist:** [docs/SCREENSHOT_CHECKLIST.md](file:///d:/Visual-Task-Factory/docs/SCREENSHOT_CHECKLIST.md)
 - *Screenshots & Demo Video:* Pending manual capture from `http://127.0.0.1:5173` (no fabricated screenshots or placeholder URLs included).
 
 ---

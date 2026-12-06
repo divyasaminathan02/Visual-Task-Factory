@@ -72,7 +72,11 @@ export default function MetricsPage({ selectedRunId, onSelectRun }) {
 
   const catEntries = Object.entries(metrics?.accuracy_by_category || {});
   const diffEntries = Object.entries(metrics?.accuracy_by_difficulty || {});
+  const trapEntries = Object.entries(metrics?.accuracy_by_trap || {});
   const cmEntries = Object.entries(metrics?.confusion_matrices || {});
+  const numericErrors = predictions
+    .map((p) => p.numeric_error)
+    .filter((v) => v != null && !Number.isNaN(v));
 
   return (
     <div className="space-y-6">
@@ -204,6 +208,58 @@ export default function MetricsPage({ selectedRunId, onSelectRun }) {
                   ]}
                   layout={{
                     yaxis: { title: "Accuracy (%)", range: [0, 105] },
+                    margin: { l: 50, r: 15, t: 20, b: 50 },
+                  }}
+                />
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="bg-charcoal-800 border border-charcoal-700 rounded-xl p-4">
+              <h3 className="text-sm font-semibold text-gray-200 mb-2">
+                Adversarial & Trap Robustness (with sample sizes)
+              </h3>
+              {trapEntries.length === 0 ? (
+                <EmptyState title="No trap breakdown available" />
+              ) : (
+                <PlotlyChart
+                  data={[
+                    {
+                      type: "bar",
+                      x: trapEntries.map(([k]) => k),
+                      y: trapEntries.map(([, v]) => +(v.accuracy * 100).toFixed(1)),
+                      text: trapEntries.map(([, v]) => `n=${v.total}`),
+                      textposition: "auto",
+                      marker: { color: "#EF4444" },
+                    },
+                  ]}
+                  layout={{
+                    yaxis: { title: "Accuracy (%)", range: [0, 105] },
+                    margin: { l: 50, r: 15, t: 20, b: 60 },
+                  }}
+                />
+              )}
+            </div>
+
+            <div className="bg-charcoal-800 border border-charcoal-700 rounded-xl p-4">
+              <h3 className="text-sm font-semibold text-gray-200 mb-2">
+                Numeric Error Distribution
+              </h3>
+              {numericErrors.length === 0 ? (
+                <EmptyState title="No numeric predictions in current page" />
+              ) : (
+                <PlotlyChart
+                  data={[
+                    {
+                      type: "histogram",
+                      x: numericErrors,
+                      marker: { color: "#10B981" },
+                    },
+                  ]}
+                  layout={{
+                    xaxis: { title: "Absolute Numeric Error" },
+                    yaxis: { title: "Count" },
                     margin: { l: 50, r: 15, t: 20, b: 50 },
                   }}
                 />

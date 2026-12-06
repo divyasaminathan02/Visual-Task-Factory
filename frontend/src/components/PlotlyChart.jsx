@@ -1,37 +1,17 @@
-import React from "react";
-import Plotly from "plotly.js-dist-min";
-import createPlotlyComponent from "react-plotly.js/factory";
+import React, { Suspense, lazy } from "react";
 
-const Plot = createPlotlyComponent(Plotly);
+const LazyPlotlyInner = lazy(() => import("./PlotlyInner"));
 
-const BASE_LAYOUT = {
-  paper_bgcolor: "rgba(0,0,0,0)",
-  plot_bgcolor: "#14171D",
-  font: {
-    family: "Inter, system-ui, sans-serif",
-    color: "#D1D5DB",
-    size: 12,
-  },
-  margin: { l: 55, r: 20, t: 36, b: 60 },
-  xaxis: { gridcolor: "#262A34", zerolinecolor: "#343946" },
-  yaxis: { gridcolor: "#262A34", zerolinecolor: "#343946" },
-};
-
-export default function PlotlyChart({ data, layout = {}, style = { width: "100%", height: "340px" } }) {
-  const mergedLayout = {
-    ...BASE_LAYOUT,
-    ...layout,
-    xaxis: { ...BASE_LAYOUT.xaxis, ...(layout.xaxis || {}) },
-    yaxis: { ...BASE_LAYOUT.yaxis, ...(layout.yaxis || {}) },
-  };
-
+export default function PlotlyChart(props) {
   return (
-    <Plot
-      data={data}
-      layout={mergedLayout}
-      config={{ responsive: true, displaylogo: false }}
-      useResizeHandler
-      style={style}
-    />
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center h-[280px] text-xs font-mono text-gray-500 bg-charcoal-900/60 rounded-lg border border-charcoal-700/60">
+          Loading interactive chart...
+        </div>
+      }
+    >
+      <LazyPlotlyInner {...props} />
+    </Suspense>
   );
 }

@@ -212,6 +212,13 @@ class VisualValidator:
                 dist_err = round(_circular_angle_diff_deg(dist_det, gauge.distractor_angle_deg), 3)
                 dist_ok = dist_err <= self.config.max_distractor_angle_error_deg
 
+        zones_ok = self._verify_safety_zone_arcs(hsv, local_cx, local_cy, r, gauge)
+        ticks_count = self._count_major_ticks(roi, local_cx, local_cy, r, gauge)
+        ticks_ok = ticks_count >= self.config.min_major_ticks_detected
+        dial_vis = self._measure_dial_visible_ratio(roi, local_cx, local_cy, r)
+        dial_ok = dial_vis >= self.config.min_dial_visible_ratio
+        label_ok = self._check_gauge_label_plate(img_bgr, gauge, self.config.min_label_fg_ratio)
+
         return GaugeCVMeasurement(
             gauge_id=gauge.id,
             detected_angle_deg=det_ang,
@@ -223,19 +230,54 @@ class VisualValidator:
             distractor_detected_angle_deg=dist_det,
             distractor_expected_angle_deg=gauge.distractor_angle_deg,
             distractor_angle_error_deg=dist_err,
-            safety_zones_verified=self._verify_safety_zone_arcs(hsv, local_cx, local_cy, r, gauge),
-            major_ticks_detected=self._count_major_ticks(roi, local_cx, local_cy, r, gauge),
-            passed=primary_ok and dist_ok,
+            safety_zones_verified=zones_ok,
+            major_ticks_detected=ticks_count,
+            label_present=label_ok,
+            dial_visible_ratio=dial_vis,
+            passed=primary_ok and dist_ok and zones_ok and ticks_ok and dial_ok and label_ok,
         )
+
+    @staticmethod
+    def _measure_dial_visible_ratio(
+        roi_bgr: np.ndarray, local_cx: float, local_cy: float, r: int
+    ) -> float:
+        """Detect dial occlusion by measuring light dial-face pixel ratio in [0.18r, 0.72r]."""
+        gray = cv2.cvtColor(roi_bgr, cv2.COLOR_BGR2GRAY)
+        h_roi, w_roi = gray.shape
+        yy, xx = np.ogrid[0:h_roi, 0:w_roi]
+        dist = np.sqrt((xx - local_cx) ** 2 + (yy - local_cy) ** 2)
+        annulus = (dist >= 0.18 * r) & (dist <= 0.72 * r)
+        pixels = gray[annulus]
+        if pixels.size == 0:
+            return 0.0
+        return round(float(np.mean(pixels >= 170)), 4)
+
+    @staticmethod
+    def _check_gauge_label_plate(
+        img_bgr: np.ndarray, gauge: AnalogGaugeSpec, min_fg_ratio: float
+    ) -> bool:
+        """Verify bright label text pixels exist inside the gauge's label plate."""
+        cx, cy = gauge.center
+        r = gauge.radius
+        h_img, w_img = img_bgr.shape[:2]
+        x1 = max(0, cx - r + 12)
+        x2 = min(w_img, cx + r - 12)
+        y1 = max(0, cy + r + 10)
+        y2 = min(h_img, cy + r + 32)
+        if x2 <= x1 or y2 <= y1:
+            return False
+        plate = img_bgr[y1:y2, x1:x2]
+        gray = cv2.cvtColor(plate, cv2.COLOR_BGR2GRAY)
+        fg_ratio = float(np.mean(gray >= 150))
+        return fg_ratio >= min_fg_ratio
 
     @staticmethod
     def _verify_safety_zone_arcs(
         hsv: np.ndarray, local_cx: float, local_cy: float, r: int, gauge: AnalogGaugeSpec
     ) -> bool:
-        """Sample rendered safety-zone arc pixels in HSV at radial center of arc (~0.785*r)."""
+        """Sample rendered safety-zone arc pixels in HSV, robust to tick marks & crossing needles."""
         if not gauge.safety_zones:
             return True
-        arc_r = 0.785 * r
         h_roi, w_roi = hsv.shape[:2]
         for z in gauge.safety_zones:
             mid_val = 0.5 * (z.min_val + z.max_val)
@@ -243,25 +285,25 @@ class VisualValidator:
                 mid_val, gauge.min_val, gauge.max_val,
                 gauge.start_angle_deg, gauge.sweep_angle_deg, gauge.is_reversed
             )
-            # Sample +-4 deg around midpoint to avoid tick mark occlusion
             samples = []
-            for delta in (-4.0, 0.0, 4.0):
-                rad = math.radians(mid_ang + delta)
-                px = int(round(local_cx + arc_r * math.cos(rad)))
-                py = int(round(local_cy + arc_r * math.sin(rad)))
-                if 0 <= px < w_roi and 0 <= py < h_roi:
-                    samples.append(hsv[py, px])
+            for arc_r in (0.765 * r, 0.79 * r):
+                for delta in (-8.0, -4.0, 0.0, 4.0, 8.0):
+                    rad = math.radians(mid_ang + delta)
+                    px = int(round(local_cx + arc_r * math.cos(rad)))
+                    py = int(round(local_cy + arc_r * math.sin(rad)))
+                    if 0 <= px < w_roi and 0 <= py < h_roi:
+                        px_hsv = hsv[py, px]
+                        if px_hsv[1] >= 60 and px_hsv[2] >= 70:
+                            samples.append(float(px_hsv[0]))
             if not samples:
                 return False
-            med_h = float(np.median([s[0] for s in samples]))
-            med_s = float(np.median([s[1] for s in samples]))
-            if med_s < 60.0:
-                return False
-            if z.color_name == "green" and not (35.0 <= med_h <= 95.0):
-                return False
-            if z.color_name == "amber" and not (12.0 <= med_h <= 38.0):
-                return False
-            if z.color_name == "red" and not (med_h <= 14.0 or med_h >= 164.0):
+            if z.color_name == "green":
+                matches = sum(1 for h in samples if 35.0 <= h <= 95.0)
+            elif z.color_name == "amber":
+                matches = sum(1 for h in samples if 12.0 <= h <= 38.0)
+            else:
+                matches = sum(1 for h in samples if h <= 14.0 or h >= 164.0)
+            if matches < max(2, int(0.3 * len(samples))):
                 return False
         return True
 
@@ -418,7 +460,7 @@ class VisualValidator:
 
         # Independent perspective quad integrity check on raw warped pixels
         if scene.distortion.perspective_matrix is not None:
-            fg_mask = (gray_raw > 24).astype(np.uint8) * 255
+            fg_mask = (gray_raw > 29).astype(np.uint8) * 255
             contours, _ = cv2.findContours(fg_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
             max_area = max((cv2.contourArea(c) for c in contours), default=0.0)
             area_ratio = round(max_area / float(max(1, w_img * h_img)), 4)
@@ -454,9 +496,24 @@ class VisualValidator:
         rejection_reasons: list[str] = [c.details for c in checks if not c.passed]
         for gm in gauge_measurements:
             if not gm.passed:
+                reasons = []
+                if gm.angle_error_deg is None or gm.angle_error_deg > self.config.max_needle_angle_error_deg:
+                    reasons.append(f"angle_err={gm.angle_error_deg}")
+                if gm.distractor_expected_angle_deg is not None and (
+                    gm.distractor_angle_error_deg is None
+                    or gm.distractor_angle_error_deg > self.config.max_distractor_angle_error_deg
+                ):
+                    reasons.append(f"distractor_err={gm.distractor_angle_error_deg}")
+                if not gm.safety_zones_verified:
+                    reasons.append("safety_zones_unverified")
+                if gm.major_ticks_detected is not None and gm.major_ticks_detected < self.config.min_major_ticks_detected:
+                    reasons.append(f"ticks={gm.major_ticks_detected}")
+                if not gm.label_present:
+                    reasons.append("missing_label")
+                if gm.dial_visible_ratio < self.config.min_dial_visible_ratio:
+                    reasons.append(f"occluded_dial={gm.dial_visible_ratio}")
                 rejection_reasons.append(
-                    f"Gauge {gm.gauge_id} failed CV check: angle_err={gm.angle_error_deg}, "
-                    f"distractor_err={gm.distractor_angle_error_deg}"
+                    f"Gauge {gm.gauge_id} failed CV check: {', '.join(reasons) or 'unknown'}"
                 )
         for lm in led_measurements:
             if not lm.passed:

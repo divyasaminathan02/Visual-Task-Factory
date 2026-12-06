@@ -246,6 +246,9 @@ class ValidationConfig(BaseModel):
     min_active_warning_s: float = 110.0
     max_inactive_warning_v: float = 125.0
     max_inactive_warning_s: float = 95.0
+    min_dial_visible_ratio: float = 0.45
+    min_label_fg_ratio: float = 0.008
+    min_major_ticks_detected: int = 3
 
 
 class ValidationCheck(BaseModel):
@@ -274,6 +277,8 @@ class GaugeCVMeasurement(BaseModel):
     distractor_angle_error_deg: Optional[float] = None
     safety_zones_verified: bool = True
     major_ticks_detected: Optional[int] = None
+    label_present: bool = True
+    dial_visible_ratio: float = 1.0
     passed: bool
 
 

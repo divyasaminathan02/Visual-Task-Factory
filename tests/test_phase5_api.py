@@ -224,3 +224,13 @@ def test_background_batch_background_eval_concurrency_and_comparison(client):
 
     comp = tc.get("/api/v1/batches/bg_batch/comparison").json()
     assert len(comp["reports"]) == 2
+
+    # 5. Mutation metrics & batch export endpoints
+    mut_rep = tc.get("/api/v1/validation/mutation-metrics")
+    assert mut_rep.status_code == 200
+    assert mut_rep.json()["precision"] == 1.0
+    assert mut_rep.json()["recall"] >= 0.9
+
+    exp_rep = tc.post("/api/v1/batches/bg_batch/export")
+    assert exp_rep.status_code == 200
+    assert exp_rep.json()["manifest"]["batch_id"] == "bg_batch"
